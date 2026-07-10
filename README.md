@@ -90,5 +90,5 @@ Contributions, issues, and feature requests are always welcome! Feel free to che
 <br />
 
 <div align="center">
-  <sub>Built with ❤️ by <a href="https://github.com/Akai-Abd">Akai-Abd</a></sub>
+  <sub>Built with ❤️ by <a href="https://github.com/Akai-Abd">Akai</a></sub>
 </div>
