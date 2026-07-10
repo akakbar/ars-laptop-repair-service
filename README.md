@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Akai-Abd/ARS-Computer-Repair-Service/main/public/favicon.svg" alt="Logo" width="100" height="100">
+  <img src="public/favicon.svg" alt="Logo" width="100" height="100">
 
   # 🛠️ ARS Computer Repair Service
   
