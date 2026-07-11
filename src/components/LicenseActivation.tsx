@@ -19,6 +19,9 @@ import {
   deactivateLicense,
   getLicenseState,
 } from '../services/licenseService'
+import { Button } from './ui/Button'
+import { Badge } from './ui/Badge'
+import { Card } from './ui/Card'
 
 const STATUS_META: Record<
   LicenseState['status'],
@@ -92,56 +95,64 @@ export default function LicenseActivation() {
 
   if (!state) {
     return (
-      <div className="card card--pad">
+      <Card variant="base" className="flex-col p-lg">
         <div className="spinner" />
-      </div>
+      </Card>
     )
   }
 
   const meta = STATUS_META[state.status]
 
   return (
-    <div className="flex-col gap-4" style={{ display: 'flex' }}>
+    <div className="flex-col gap-md">
       {/* Status card */}
-      <div className="card card--pad">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center justify-between flex-wrap gap-sm">
+          <div className="flex items-center gap-sm">
             {state.status === 'licensed' ? (
-              <ShieldCheck color="var(--color-success)" size={28} />
+              <ShieldCheck color="var(--color-brand-green)" size={28} />
             ) : (
               <ShieldAlert
                 color={
                   state.status === 'revoked'
-                    ? 'var(--color-danger)'
-                    : 'var(--color-warning)'
+                    ? 'var(--color-accent-pink)'
+                    : 'var(--color-semantic-warning-icon)'
                 }
                 size={28}
               />
             )}
             <div>
-              <div className="text-xs text-sec">License Status</div>
-              <span className={`badge badge--${meta.variant}`}>{meta.label}</span>
+              <div className="text-xs text-muted">License Status</div>
+              <Badge variant={meta.variant === 'success' ? 'green' : meta.variant === 'warning' ? 'orange' : 'purple'}>
+                {meta.label}
+              </Badge>
             </div>
           </div>
-          <button className="btn--icon btn--sm" onClick={refresh} aria-label="Refresh status">
+          <Button variant="ghost" style={{ padding: '8px' }} onClick={refresh} aria-label="Refresh status">
             <RefreshCw size={14} />
-          </button>
+          </Button>
         </div>
-        <div className="text-sm text-sec mt-2">{meta.desc}</div>
+        <div className="text-body-sm text-muted mt-2">{meta.desc}</div>
 
-        <hr className="divider" />
+        <hr className="border-t border-hairline my-2" />
 
-        <div className="field">
-          <label>Installation ID</label>
-          <div className="flex gap-2">
-            <code className="input font-mono">{state.installationId}</code>
-            <button
-              className="btn btn--ghost btn--sm"
+        <div className="flex-col gap-xs">
+          <label className="text-body-sm font-medium">Installation ID</label>
+          <div className="flex flex-wrap gap-sm">
+            <input
+              readOnly
+              className="input font-mono flex-1"
+              style={{ minWidth: 200 }}
+              value={state.installationId}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <Button
+              variant="ghost"
               onClick={copyInstallId}
               type="button"
             >
-              <Copy size={14} /> Copy
-            </button>
+              <Copy size={14} className="mr-2 inline" /> Copy
+            </Button>
           </div>
           <div className="text-xs text-muted mt-2">
             Share this ID with the administrator to receive a license key.
@@ -149,92 +160,95 @@ export default function LicenseActivation() {
         </div>
 
         {state.status === 'trial' && (
-          <div className="text-xs text-sec mt-3" style={{ fontStyle: 'italic' }}>
+          <div className="text-xs text-muted mt-3" style={{ fontStyle: 'italic' }}>
             Trial prints used: {state.printedCount} / {state.trialLimit}
           </div>
         )}
         {state.payload && (
-          <div className="text-xs text-sec mt-3">
-            Plan: <strong>{state.payload.plan}</strong> · Expires{' '}
+          <div className="text-xs text-muted mt-3">
+            Plan: <strong className="text-ink">{state.payload.plan}</strong> · Expires{' '}
             {new Date(state.payload.expiry).toLocaleDateString('en-IN')}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Activation */}
-      <div className="card card--pad">
-        <div className="section-title flex items-center gap-2">
-          <KeyRound size={14} /> Activate License
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm heading-5">
+          <KeyRound size={16} className="text-brand-green-dark" /> Activate License
         </div>
-        <div className="field">
-          <label htmlFor="license-key">Paste License Key</label>
+        <div className="flex-col gap-xs">
+          <label htmlFor="license-key" className="text-body-sm font-medium">Paste License Key</label>
           <textarea
             id="license-key"
-            className="textarea font-mono"
+            className="input font-mono"
+            style={{ minHeight: 80, padding: '12px' }}
             placeholder="Paste the Base64 license key from the administrator…"
             value={keyInput}
             onChange={(e) => setKeyInput(e.target.value)}
             disabled={state.status === 'revoked'}
-            rows={3}
           />
         </div>
-        <button
-          className="btn btn--primary btn--block mt-2"
+        <Button
+          variant="primary"
+          style={{ width: '100%', justifyContent: 'center' }}
+          className="mt-2"
           onClick={onActivate}
           disabled={busy || !keyInput.trim() || state.status === 'revoked'}
         >
           {busy ? 'Verifying…' : 'Activate'}
-        </button>
-      </div>
+        </Button>
+      </Card>
 
       {/* Deactivation */}
       {state.status === 'licensed' && (
-        <div className="card card--pad">
-          <div className="section-title">Deactivate / Transfer</div>
-          <p className="text-sm text-sec mb-4">
+        <Card variant="base" className="flex-col gap-md">
+          <div className="heading-5">Deactivate / Transfer</div>
+          <p className="text-body-sm text-muted mb-4">
             Deactivate this license to move it to another machine. You'll
             receive a deactivation code to send to the administrator.
           </p>
           {confirmDeactivate ? (
-            <div className="flex gap-2">
-              <button
-                className="btn btn--ghost"
+            <div className="flex flex-wrap gap-sm">
+              <Button
+                variant="ghost"
                 onClick={() => setConfirmDeactivate(false)}
               >
                 Cancel
-              </button>
-              <button className="btn btn--danger" onClick={onDeactivate}>
-                <PowerOff size={15} /> Confirm Deactivate
-              </button>
+              </Button>
+              <Button variant="ghost" className="text-accent-pink border border-accent-pink" onClick={onDeactivate}>
+                <PowerOff size={15} className="mr-2 inline" /> Confirm Deactivate
+              </Button>
             </div>
           ) : (
-            <button
-              className="btn btn--danger"
+            <Button
+              variant="ghost"
+              className="text-accent-pink border border-accent-pink w-fit"
               onClick={() => setConfirmDeactivate(true)}
             >
-              <PowerOff size={15} /> Deactivate License
-            </button>
+              <PowerOff size={15} className="mr-2 inline" /> Deactivate License
+            </Button>
           )}
-        </div>
+        </Card>
       )}
 
       {deactivationCode && (
-        <div className="card card--pad" style={{ borderColor: 'var(--color-warning)' }}>
-          <div className="section-title" style={{ color: 'var(--color-warning)' }}>
+        <Card variant="base" className="flex-col gap-md border-semantic-warning-text">
+          <div className="heading-5 text-semantic-warning-text">
             Deactivation Code — Save This
           </div>
           <textarea
-            className="textarea font-mono"
+            className="input font-mono"
+            style={{ minHeight: 80, padding: '12px' }}
             readOnly
             value={deactivationCode}
-            rows={3}
             onFocus={(e) => e.currentTarget.select()}
           />
-          <div className="text-xs text-sec mt-2">
+          <div className="text-xs text-muted mt-2">
             Send this code to the administrator to receive a replacement
             license key for your new machine.
           </div>
-        </div>
+        </Card>
       )}
     </div>
   )

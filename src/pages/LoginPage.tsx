@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
+import { Button } from '../components/ui/Button'
+import { Input } from '../components/ui/Input'
 
 export default function LoginPage() {
   const { isAuthenticated, login } = useAuth()
@@ -36,32 +38,36 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-shell">
-      <div className="login-bg-circle login-bg-circle--1" aria-hidden />
-      <div className="login-bg-circle login-bg-circle--2" aria-hidden />
-      <div className="login-bg-circle login-bg-circle--3" aria-hidden />
+    <div className="flex items-center justify-center min-h-screen bg-brand-teal-deep p-md relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-offset left-offset w-500 h-500 rounded-full bg-brand-green opacity-10 blur-3xl pointer-events-none" aria-hidden />
+      <div className="absolute bottom-offset right-offset w-600 h-600 rounded-full bg-accent-blue opacity-10 blur-3xl pointer-events-none" aria-hidden />
 
       <form
-        className={`login-card ${shake ? 'shake' : ''}`}
+        className={`card card-base flex-col p-xl w-full max-w-420 relative z-10 ${shake ? 'animate-shake' : ''}`}
         onSubmit={onSubmit}
+        style={{ animation: shake ? 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both' : 'none' }}
       >
-        <div className="login-card__brand">
-          <div className="login-card__mark" aria-hidden>
+        <div className="flex-col items-center text-center mb-xl">
+          <div className="flex items-center justify-center font-bold text-heading-3 mb-md" style={{
+            width: 56, height: 56, borderRadius: 'var(--rounded-md)',
+            backgroundColor: 'var(--color-brand-green)', color: 'var(--color-brand-teal-deep)'
+          }} aria-hidden>
             ARS
           </div>
-          <h1>ARS Computer Repair Service</h1>
-          <p>Sign in to manage your repair workshop</p>
+          <h1 className="heading-3 mb-2">ARS Computer Repair Service</h1>
+          <p className="text-body-md text-muted">Sign in to manage your repair workshop</p>
         </div>
 
-        <div className="field mb-4">
-          <label htmlFor="password">
-            <Lock size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+        <div className="flex-col gap-xs mb-lg">
+          <label htmlFor="password" className="flex items-center text-body-sm text-ink font-medium">
+            <Lock size={14} className="mr-2" />
             Password
           </label>
-          <input
+          <Input
             id="password"
             type="password"
-            className="input"
+            fullWidth
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
@@ -70,19 +76,21 @@ export default function LoginPage() {
           />
         </div>
 
-        <button
+        <Button
           type="submit"
-          className="btn btn--primary btn--block"
+          variant="primary"
+          style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
           disabled={submitting || !password}
         >
           {submitting ? 'Signing in…' : 'Sign In'}
-        </button>
+        </Button>
 
-        <p className="text-xs text-muted text-center mt-4">
-          Default password is <code className="font-mono">password</code> —
+        <p className="text-xs text-muted text-center mt-6">
+          Default password is <code className="font-mono bg-surface-hover px-1 py-0.5 rounded">password</code> —
           change it in Settings.
         </p>
       </form>
+
     </div>
   )
 }

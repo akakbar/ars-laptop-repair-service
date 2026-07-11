@@ -20,6 +20,8 @@ import { getAllProducts } from '../services/productService'
 import { getSettings } from '../services/storageService'
 import { formatINR } from '../services/whatsappService'
 
+import { Card } from '../components/ui/Card'
+
 function greeting(): string {
   const h = new Date().getHours()
   if (h < 12) return 'Good Morning'
@@ -54,17 +56,17 @@ export default function DashboardPage() {
   }, [jobs])
 
   return (
-    <div className="flex-col" style={{ display: 'flex', gap: 22 }}>
+    <div className="flex-col gap-lg">
       <div>
-        <div className="page-title">
+        <h1 className="heading-2">
           {greeting()}, {settings.owner_name || 'there'} 👋
-        </div>
-        <div className="page-subtitle">
+        </h1>
+        <p className="text-subtitle text-muted mt-2">
           Here's what's happening at {settings.shop_name} today.
-        </div>
+        </p>
       </div>
 
-      <div className="kpi-grid">
+      <div className="grid grid-cols-4 gap-md">
         <KPICard
           label="Total Today"
           value={String(kpi.totalToday)}
@@ -94,16 +96,16 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid-2" style={{ alignItems: 'start' }}>
+      <div className="grid grid-cols-2 gap-lg items-start">
         <RevenueChart jobs={jobs} />
         <StockAlerts products={products} />
       </div>
 
-      <div className="grid-2" style={{ alignItems: 'start' }}>
+      <div className="grid grid-cols-2 gap-lg items-start">
         <ActivityTimeline jobs={jobs} />
-        <div className="card card--pad">
-          <div className="section-title">Quick Stats</div>
-          <div className="flex-col gap-3">
+        <Card variant="base">
+          <h3 className="heading-5 mb-4">Quick Stats</h3>
+          <div className="flex-col gap-sm mt-4">
             <StatRow
               icon={<Wrench size={16} />}
               label="Total Jobs"
@@ -120,7 +122,7 @@ export default function DashboardPage() {
               value={String(products.length)}
             />
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   )
@@ -137,11 +139,11 @@ function StatRow({
 }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="flex items-center gap-2 text-sec text-sm">
+      <span className="flex items-center gap-xs text-muted text-body-sm">
         {icon}
         {label}
       </span>
-      <span className="fw-700">{value}</span>
+      <span style={{ fontWeight: 600 }}>{value}</span>
     </div>
   )
 }

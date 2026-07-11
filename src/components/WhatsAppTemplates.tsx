@@ -15,6 +15,7 @@ import {
   type TemplateKind,
   type TemplateContext,
 } from '../services/whatsappService'
+import { Button } from './ui/Button'
 
 interface WhatsAppTemplatesProps {
   job: RepairJob
@@ -54,16 +55,16 @@ export default function WhatsAppTemplates({
         </div>
         <div className="modal__body">
           <div className="section-title">Choose a template</div>
-          <div className="flex gap-2 mb-4 flex-wrap">
+          <div className="flex gap-sm mb-md flex-wrap">
             {ORDER.map((kind) => (
-              <button
+              <Button
                 key={kind}
                 type="button"
-                className={`btn btn--sm ${selected === kind ? 'btn--primary' : 'btn--ghost'}`}
+                variant={selected === kind ? 'primary' : 'ghost'}
                 onClick={() => setSelected(kind)}
               >
                 {TEMPLATE_LABELS[kind]}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="section-title">Message preview</div>
@@ -84,12 +85,12 @@ export default function WhatsAppTemplates({
           </pre>
         </div>
         <div className="modal__foot">
-          <button className="btn btn--ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn btn--success" onClick={send}>
-            <Send size={15} /> Send via WhatsApp
-          </button>
+          </Button>
+          <Button variant="success" onClick={send}>
+            <Send size={15} className="mr-sm inline" /> Send via WhatsApp
+          </Button>
         </div>
       </div>
     </div>

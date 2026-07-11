@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { Wrench, CheckCircle2, RotateCcw, Plus } from 'lucide-react'
 import type { RepairJob } from '../types'
+import { Card } from './ui/Card'
 
 interface ActivityTimelineProps {
   jobs: RepairJob[]
@@ -38,19 +39,19 @@ export default function ActivityTimeline({
 
   if (items.length === 0) {
     return (
-      <div className="card card--pad">
-        <div className="section-title">Recent Activity</div>
-        <div className="text-sec text-sm" style={{ padding: '12px 0' }}>
+      <Card variant="base" className="flex-col">
+        <div className="heading-5 text-muted mb-md">Recent Activity</div>
+        <div className="text-steel text-body-sm py-sm">
           No activity yet.
         </div>
-      </div>
+      </Card>
     )
   }
 
   return (
-    <div className="card card--pad">
-      <div className="section-title">Recent Activity</div>
-      <div className="timeline">
+    <Card variant="base" className="flex-col">
+      <div className="heading-5 text-muted mb-md">Recent Activity</div>
+      <div className="flex-col gap-md">
         {items.map((job) => {
           const created = new Date(job.created_at)
           const updated = new Date(job.updated_at)
@@ -71,16 +72,16 @@ export default function ActivityTimeline({
                 ? 'returned'
                 : 'updated'
           return (
-            <div className="timeline__item" key={job.id}>
-              <div className="timeline__dot">
-                <Icon />
+            <div className="flex gap-sm" key={job.id}>
+              <div className="text-brand-green-dark" style={{ marginTop: '2px' }}>
+                <Icon size={18} />
               </div>
-              <div className="timeline__body">
-                <div className="timeline__title">
-                  <span className="font-mono text-xs">{job.job_id}</span>{' '}
+              <div className="flex-col flex-1">
+                <div className="text-body-sm-medium text-ink">
+                  <span className="text-code-md text-steel mr-xs">{job.job_id}</span>
                   {job.client_name} — {verb}
                 </div>
-                <div className="timeline__meta">
+                <div className="text-xs text-steel mt-1">
                   {job.device_brand} {job.device_model} · {timeAgo(job.updated_at)}
                 </div>
               </div>
@@ -88,6 +89,6 @@ export default function ActivityTimeline({
           )
         })}
       </div>
-    </div>
+    </Card>
   )
 }

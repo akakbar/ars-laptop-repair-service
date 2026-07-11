@@ -17,6 +17,7 @@ import {
   Search,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { Input } from './ui/Input'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -145,10 +146,9 @@ export default function Layout() {
           >
             <div className="flex items-center gap-2 flex-1">
               <Search size={16} className="text-muted" />
-              <input
+              <Input
+                isSearchPill
                 id="global-search"
-                className="input"
-                style={{ padding: '8px 12px' }}
                 placeholder="Search jobs…  (press /)"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

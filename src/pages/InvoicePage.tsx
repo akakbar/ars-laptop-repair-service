@@ -16,6 +16,8 @@ import {
 import { getJob } from '../services/repairService'
 import { getSettings } from '../services/storageService'
 import InvoicePrintTemplate from '../components/InvoicePrintTemplate'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
 
 export default function InvoicePage() {
   const { id } = useParams<{ id: string }>()
@@ -63,22 +65,18 @@ export default function InvoicePage() {
 
   if (!printable) {
     return (
-      <div className="flex-col items-center" style={{ display: 'flex', gap: 16 }}>
-        <div className="card card--pad text-center" style={{ maxWidth: 460 }}>
-          <div className="empty-state" style={{ padding: '24px 12px' }}>
-            <div className="empty-state__icon" style={{ color: 'var(--color-warning)' }}>
-              <Lock />
-            </div>
-            <div className="fw-700">Printing locked</div>
-            <div className="text-sm text-sec">
-              Trial mode allows {state.license.trialLimit} printed invoices.
-              Activate a license in Settings for unlimited printing.
-            </div>
-            <a className="btn btn--primary mt-4" href="#/settings">
-              Go to Settings
-            </a>
-          </div>
-        </div>
+      <div className="flex-col items-center gap-md">
+        <Card variant="base" className="flex-col items-center text-center py-12 px-6" style={{ maxWidth: 460 }}>
+          <Lock size={48} className="text-semantic-warning-text mb-4" />
+          <h3 className="heading-4">Printing locked</h3>
+          <p className="text-body-sm text-muted mt-2">
+            Trial mode allows {state.license.trialLimit} printed invoices.
+            Activate a license in Settings for unlimited printing.
+          </p>
+          <a className="btn btn-primary mt-6" href="#/settings">
+            Go to Settings
+          </a>
+        </Card>
         <InvoicePrintTemplate job={job} settings={settings} />
       </div>
     )
@@ -86,14 +84,14 @@ export default function InvoicePage() {
 
   return (
     <div>
-      <div className="invoice-toolbar no-print">
-        <a className="btn btn--ghost" href="#/repairs">
-          <ArrowLeft size={16} /> Back
+      <div className="flex items-center justify-between p-md bg-surface border-b border-hairline mb-lg no-print">
+        <a className="btn btn-ghost" href="#/repairs">
+          <ArrowLeft size={16} className="mr-2 inline" /> Back
         </a>
-        <div className="text-sm text-sec font-mono">{job.job_id}</div>
-        <button className="btn btn--primary" onClick={onPrint}>
-          <Printer size={16} /> Print Invoice
-        </button>
+        <div className="text-xs text-muted font-mono">{job.job_id}</div>
+        <Button variant="primary" onClick={onPrint}>
+          <Printer size={16} className="mr-2 inline" /> Print Invoice
+        </Button>
       </div>
       <InvoicePrintTemplate job={job} settings={settings} />
     </div>

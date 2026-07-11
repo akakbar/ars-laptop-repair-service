@@ -4,6 +4,7 @@
 
 import type { ComponentType } from 'react'
 import type { LucideProps } from 'lucide-react'
+import { Card } from './ui/Card'
 
 interface KPICardProps {
   label: string
@@ -20,16 +21,21 @@ export default function KPICard({
   icon: Icon,
   variant = 'default',
 }: KPICardProps) {
-  const variantClass =
-    variant === 'default' ? '' : `kpi-card--${variant}`
+  const variantColors: Record<string, string> = {
+    default: 'text-brand-green',
+    success: 'text-brand-green',
+    warning: 'text-semantic-warning-text',
+    danger: 'text-accent-pink',
+  }
+
   return (
-    <div className={`kpi-card ${variantClass}`}>
-      <div className="kpi-card__icon">
-        <Icon />
+    <Card variant="base" className="flex-col gap-xs">
+      <div className="flex justify-between items-center mb-2">
+        <div className="text-body-sm-medium text-muted">{label}</div>
+        <Icon size={20} className={variantColors[variant]} />
       </div>
-      <div className="kpi-card__label">{label}</div>
-      <div className="kpi-card__value">{value}</div>
-      {sub && <div className="kpi-card__sub">{sub}</div>}
-    </div>
+      <div className="heading-3">{value}</div>
+      {sub && <div className="text-caption-bold text-stone">{sub}</div>}
+    </Card>
   )
 }

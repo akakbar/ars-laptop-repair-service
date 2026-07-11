@@ -39,6 +39,10 @@ import {
 } from '../services/whatsappService'
 import { ensureInstallationId } from '../services/licenseService'
 import LicenseActivation from '../components/LicenseActivation'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
+import { Badge } from '../components/ui/Badge'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Theme catalog (PRD §6.10)
@@ -219,44 +223,44 @@ export default function SettingsPage() {
     : null
 
   return (
-    <div className="flex-col" style={{ display: 'flex', gap: 18, maxWidth: 920, margin: '0 auto' }}>
+    <div className="flex-col gap-lg" style={{ maxWidth: 920, margin: '0 auto' }}>
       <div>
-        <div className="page-title">Settings</div>
-        <div className="page-subtitle">
+        <h1 className="heading-2">Settings</h1>
+        <p className="text-subtitle text-muted mt-2">
           Configure your shop, security, license, and data.
-        </div>
+        </p>
       </div>
 
       {/* 1. Shop Profile (SET-01) */}
-      <form className="form-section" onSubmit={onProfileSave}>
-        <div className="form-section__head">
-          <Store />
-          <h3>Shop Profile</h3>
+      <form className="card card-base flex-col gap-md" onSubmit={onProfileSave}>
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <Store className="text-brand-green-dark" />
+          <h3 className="heading-4">Shop Profile</h3>
         </div>
-        <div className="form-grid">
-          <div className="field">
+        <div className="grid grid-cols-2 gap-md">
+          <div className="flex-col gap-xs">
             <label htmlFor="owner_name">Owner / Technician Name</label>
-            <input
+            <Input
               id="owner_name"
-              className="input"
+              fullWidth
               value={profile.owner_name}
               onChange={(e) => set('owner_name', e.target.value)}
             />
           </div>
           <div className="field">
             <label htmlFor="shop_name">Shop Name</label>
-            <input
+            <Input
               id="shop_name"
-              className="input"
+              fullWidth
               value={profile.shop_name}
               onChange={(e) => set('shop_name', e.target.value)}
             />
           </div>
           <div className="field">
             <label htmlFor="shop_contact">Contact Number</label>
-            <input
+            <Input
               id="shop_contact"
-              className="input"
+              fullWidth
               value={profile.shop_contact}
               onChange={(e) => set('shop_contact', e.target.value)}
               placeholder="+91 …"
@@ -264,10 +268,10 @@ export default function SettingsPage() {
           </div>
           <div className="field">
             <label htmlFor="shop_email">Email</label>
-            <input
+            <Input
               id="shop_email"
               type="email"
-              className="input"
+              fullWidth
               value={profile.shop_email}
               onChange={(e) => set('shop_email', e.target.value)}
               placeholder="shop@example.com"
@@ -277,35 +281,36 @@ export default function SettingsPage() {
             <label htmlFor="shop_address">Address</label>
             <textarea
               id="shop_address"
-              className="textarea"
+              className="input"
+              style={{ minHeight: 80, padding: '12px' }}
               value={profile.shop_address}
               onChange={(e) => set('shop_address', e.target.value)}
             />
           </div>
         </div>
-        <div className="flex justify-between gap-3 flex-wrap mt-4">
-          <span className="text-xs text-sec">
+        <div className="flex justify-between items-center gap-sm flex-wrap mt-6">
+          <span className="text-xs text-muted">
             This information appears on invoices and WhatsApp messages.
           </span>
-          <button type="submit" className="btn btn--primary">
-            <Save size={16} /> Save Profile
-          </button>
+          <Button type="submit" variant="primary">
+            <Save size={16} className="mr-2 inline" /> Save Profile
+          </Button>
         </div>
       </form>
 
       {/* 2. Password Change (SET-02) */}
-      <form className="form-section" onSubmit={onPasswordSave}>
-        <div className="form-section__head">
-          <KeyRound />
-          <h3>Change Password</h3>
+      <form className="card card-base flex-col gap-md" onSubmit={onPasswordSave}>
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <KeyRound className="text-brand-green-dark" />
+          <h3 className="heading-4">Change Password</h3>
         </div>
-        <div className="form-grid">
-          <div className="field">
+        <div className="grid grid-cols-2 gap-md">
+          <div className="flex-col gap-xs">
             <label htmlFor="pw_current">Current Password</label>
-            <input
+            <Input
               id="pw_current"
               type="password"
-              className="input"
+              fullWidth
               value={pw.current}
               onChange={(e) => setPw((p) => ({ ...p, current: e.target.value }))}
               autoComplete="current-password"
@@ -313,10 +318,10 @@ export default function SettingsPage() {
           </div>
           <div className="field">
             <label htmlFor="pw_next">New Password</label>
-            <input
+            <Input
               id="pw_next"
               type="password"
-              className="input"
+              fullWidth
               value={pw.next}
               onChange={(e) => setPw((p) => ({ ...p, next: e.target.value }))}
               autoComplete="new-password"
@@ -324,10 +329,10 @@ export default function SettingsPage() {
           </div>
           <div className="field">
             <label htmlFor="pw_confirm">Confirm New Password</label>
-            <input
+            <Input
               id="pw_confirm"
               type="password"
-              className="input"
+              fullWidth
               value={pw.confirm}
               onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))}
               autoComplete="new-password"
@@ -335,22 +340,22 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="flex justify-end mt-4">
-          <button type="submit" className="btn btn--primary">
-            <KeyRound size={16} /> Update Password
-          </button>
+          <Button type="submit" variant="primary">
+            <KeyRound size={16} className="mr-2 inline" /> Update Password
+          </Button>
         </div>
       </form>
 
       {/* 3. Theme Selector (SET-03) */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <Palette />
-          <h3>Appearance</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <Palette className="text-brand-green-dark" />
+          <h3 className="heading-4">Appearance</h3>
         </div>
-        <div className="text-xs text-sec mb-4">
-          Current theme: <strong>{THEMES.find((t) => t.key === theme)?.label}</strong>.
+        <p className="text-body-sm text-muted mb-4">
+          Current theme: <strong className="text-ink">{THEMES.find((t) => t.key === theme)?.label}</strong>.
           Changes apply instantly.
-        </div>
+        </p>
         <div className="theme-grid">
           {THEMES.map((t) => {
             const active = theme === t.key
@@ -372,85 +377,86 @@ export default function SettingsPage() {
                 <div className="theme-swatch__name">{t.label}</div>
                 <div className="theme-swatch__desc">{t.desc}</div>
                 {active && (
-                  <span
-                    className="badge badge--info"
+                  <Badge
+                    variant="green"
                     style={{ position: 'absolute', top: 8, right: 8 }}
                   >
-                    <Check size={12} /> Active
-                  </span>
+                    <Check size={12} className="mr-1 inline" /> Active
+                  </Badge>
                 )}
               </button>
             )
           })}
         </div>
-      </section>
+      </Card>
 
       {/* 4. License Management (SET-04) */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <ShieldCheck />
-          <h3>License Management</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <ShieldCheck className="text-brand-green-dark" />
+          <h3 className="heading-4">License Management</h3>
         </div>
         <LicenseActivation />
-      </section>
+      </Card>
 
       {/* 5. Licensing Plans (SET-05) */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <CreditCard />
-          <h3>License Plans</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <CreditCard className="text-brand-green-dark" />
+          <h3 className="heading-4">License Plans</h3>
         </div>
-        <p className="text-sm text-sec mb-4">
+        <p className="text-body-sm text-muted mb-4">
           Purchase a license via WhatsApp. Share your Installation ID and complete
           the payment — you'll receive a signed license key to activate above.
         </p>
-        <div className="pricing-grid">
+        <div className="grid grid-cols-3 gap-md">
           {PLANS.map((plan) => (
-            <div
+            <Card
               key={plan.label}
-              className={`pricing-card ${plan.featured ? 'pricing-card--featured' : ''}`}
+              variant={plan.featured ? 'pricing-featured' : 'pricing'}
+              className="flex-col items-center justify-center relative text-center"
             >
-              {plan.tag && <span className="pricing-card__tag">{plan.tag}</span>}
-              <div className="fw-700">{plan.label}</div>
-              <div className="pricing-card__price">
+              {plan.tag && <Badge variant="popular" className="absolute" style={{ top: -14, left: '50%', transform: 'translateX(-50%)' }}>{plan.tag}</Badge>}
+              <div className="text-body-sm-medium text-muted mb-sm">{plan.label}</div>
+              <div className="heading-2 text-ink mb-xs">
                 {formatINR(plan.price)}{' '}
-                <span>/ {plan.duration.split(' ')[0]} {plan.duration.split(' ')[1] === 'days' ? 'days' : ''}</span>
               </div>
-              <div className="text-xs text-sec">{plan.duration}</div>
+              <div className="text-xs text-steel mb-lg">{plan.duration}</div>
               <a
-                className="btn btn--primary btn--block mt-4"
+                className="btn btn-primary focus-ring"
+                style={{ width: '100%', textAlign: 'center' }}
                 href={buyUrl(plan)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 Buy via WhatsApp
               </a>
-            </div>
+            </Card>
           ))}
         </div>
-      </section>
+      </Card>
 
       {/* 6. Data Backup (SET-06) */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <DatabaseBackup />
-          <h3>Data &amp; Backup</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <DatabaseBackup className="text-brand-green-dark" />
+          <h3 className="heading-4">Data &amp; Backup</h3>
         </div>
-        <div className="text-sm text-sec mb-4">
+        <div className="text-body-sm text-muted mb-4">
           Export a full JSON backup of all jobs, products, settings, and license
-          data. Restore replaces all current data. <strong>Theme is not included</strong> —
+          data. Restore replaces all current data. <strong className="text-ink">Theme is not included</strong> —
           it stays as a local preference.
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          <button className="btn btn--primary" onClick={onExport}>
-            <Download size={16} /> Export Backup
-          </button>
-          <button
-            className="btn btn--ghost"
+        <div className="flex items-center gap-sm flex-wrap">
+          <Button variant="primary" onClick={onExport}>
+            <Download size={16} className="mr-2 inline" /> Export Backup
+          </Button>
+          <Button
+            variant="ghost"
             onClick={() => fileRef.current?.click()}
           >
-            <Upload size={16} /> Import &amp; Restore
-          </button>
+            <Upload size={16} className="mr-2 inline" /> Import &amp; Restore
+          </Button>
           <input
             ref={fileRef}
             type="file"
@@ -460,11 +466,11 @@ export default function SettingsPage() {
           />
         </div>
         {formattedBackup && (
-          <div className="text-xs text-sec mt-4">
-            Last backup: <strong>{formattedBackup}</strong>
+          <div className="text-xs text-muted mt-4">
+            Last backup: <strong className="text-ink">{formattedBackup}</strong>
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Restore confirmation */}
       {confirmRestore && (
@@ -481,15 +487,15 @@ export default function SettingsPage() {
               </p>
             </div>
             <div className="modal__foot">
-              <button
-                className="btn btn--ghost"
+              <Button
+                variant="ghost"
                 onClick={() => setConfirmRestore(null)}
               >
                 Cancel
-              </button>
-              <button className="btn btn--danger" onClick={onRestoreConfirm}>
+              </Button>
+              <Button variant="danger" onClick={onRestoreConfirm}>
                 Restore &amp; Replace
-              </button>
+              </Button>
             </div>
           </div>
         </div>

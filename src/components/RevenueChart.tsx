@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import type { RepairJob } from '../types'
 import { getJobTotal } from '../services/repairService'
 import { formatINR } from '../services/whatsappService'
+import { Card } from './ui/Card'
 
 interface RevenueChartProps {
   jobs: RepairJob[]
@@ -19,6 +20,13 @@ function startOfDay(d: Date): Date {
   return x
 }
 
+function toLocalISODate(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const date = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${date}`
+}
+
 export default function RevenueChart({ jobs, days = 7 }: RevenueChartProps) {
   const buckets = useMemo(() => {
     const today = startOfDay(new Date())
@@ -27,7 +35,7 @@ export default function RevenueChart({ jobs, days = 7 }: RevenueChartProps) {
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today)
       d.setDate(d.getDate() - i)
-      const key = d.toISOString().slice(0, 10)
+      const key = toLocalISODate(d)
       map.set(key, {
         label: d.toLocaleDateString('en-IN', {
           weekday: 'short',
@@ -37,7 +45,7 @@ export default function RevenueChart({ jobs, days = 7 }: RevenueChartProps) {
       })
     }
     for (const job of jobs) {
-      const key = new Date(job.created_at).toISOString().slice(0, 10)
+      const key = toLocalISODate(new Date(job.created_at))
       const b = map.get(key)
       if (b) b.total += getJobTotal(job)
     }
@@ -48,17 +56,17 @@ export default function RevenueChart({ jobs, days = 7 }: RevenueChartProps) {
   const total = buckets.reduce((s, b) => s + b.total, 0)
 
   return (
-    <div className="card card--pad">
-      <div className="flex items-center justify-between mb-4">
+    <Card variant="base" className="flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-sm mb-md">
         <div>
-          <div className="section-title" style={{ marginBottom: 2 }}>
+          <div className="heading-5 text-muted mb-xs">
             Revenue
           </div>
-          <div className="fw-800" style={{ fontSize: 20 }}>
+          <div className="heading-4 font-bold">
             {formatINR(total)}
           </div>
         </div>
-        <div className="text-xs text-sec">Last {days} days</div>
+        <div className="text-body-sm text-steel">Last {days} days</div>
       </div>
       <div className="chart">
         {buckets.map((b, i) => {
@@ -75,6 +83,6 @@ export default function RevenueChart({ jobs, days = 7 }: RevenueChartProps) {
           )
         })}
       </div>
-    </div>
+    </Card>
   )
 }

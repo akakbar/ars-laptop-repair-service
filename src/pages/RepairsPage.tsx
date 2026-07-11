@@ -31,6 +31,9 @@ import { getSettings } from '../services/storageService'
 import { getLicenseState, canCreateJobs } from '../services/licenseService'
 import type { LicenseStatus } from '../types'
 import { formatINR, openWhatsApp, buildJobWhatsApp } from '../services/whatsappService'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
 
 const STATUSES: (RepairStatus | 'All')[] = ['All', 'Pending', 'Repaired', 'Return']
 const PAYMENTS: (PaymentStatus | 'All')[] = ['All', 'Paid', 'Unpaid']
@@ -110,42 +113,42 @@ export default function RepairsPage() {
   const canCreate = canCreateJobs(licenseStatus)
 
   return (
-    <div className="flex-col" style={{ display: 'flex', gap: 18 }}>
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="flex-col gap-lg">
+      <div className="flex items-center justify-between flex-wrap gap-sm">
         <div>
-          <div className="page-title">Service Queue</div>
-          <div className="page-subtitle">
+          <h1 className="heading-2">Service Queue</h1>
+          <p className="text-subtitle text-muted mt-2">
             {jobs.length} job{jobs.length === 1 ? '' : 's'} on record
-          </div>
+          </p>
         </div>
         {canCreate ? (
-          <a className="btn btn--primary" href="#/repairs/new">
-            <Plus size={16} /> New Repair Job
+          <a className="btn btn-primary" href="#/repairs/new">
+            <Plus size={16} className="mr-2 inline" /> New Repair Job
           </a>
         ) : (
-          <button className="btn btn--ghost" disabled title="License expired or revoked">
-            <Lock size={16} /> License required to create jobs
-          </button>
+          <Button variant="ghost" disabled title="License expired or revoked">
+            <Lock size={16} className="mr-2 inline" /> License required to create jobs
+          </Button>
         )}
       </div>
 
-      <div className="card card--pad">
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-1" style={{ minWidth: 220 }}>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm flex-wrap">
+          <div className="flex items-center gap-sm flex-1" style={{ minWidth: 220 }}>
             <Search size={16} className="text-muted" />
-            <input
-              className="input"
+            <Input
+              fullWidth
               placeholder="Search client, job ID, device, serial, mobile…"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
             />
           </div>
-          <button
-            className="btn btn--ghost btn--sm"
+          <Button
+            variant="ghost"
             onClick={() => setShowFilters((v) => !v)}
           >
-            <SlidersHorizontal size={15} /> Filters
-          </button>
+            <SlidersHorizontal size={15} className="mr-2 inline" /> Filters
+          </Button>
         </div>
 
         {showFilters && (
@@ -184,24 +187,20 @@ export default function RepairsPage() {
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {filtered.length === 0 ? (
-        <div className="card">
-          <div className="empty-state">
-            <div className="empty-state__icon">
-              <Inbox />
-            </div>
-            <div className="fw-700">No jobs found</div>
-            <div className="text-sm text-sec">
-              {jobs.length === 0
-                ? 'Create your first repair job to get started.'
-                : 'Try adjusting your search or filters.'}
-            </div>
-          </div>
-        </div>
+        <Card variant="base" className="flex-col items-center justify-center py-12">
+          <Inbox size={48} className="text-muted mb-4" />
+          <h3 className="heading-4">No jobs found</h3>
+          <p className="text-body-sm text-muted mt-2">
+            {jobs.length === 0
+              ? 'Create your first repair job to get started.'
+              : 'Try adjusting your search or filters.'}
+          </p>
+        </Card>
       ) : (
-        <div className="grid-2">
+        <div className="grid grid-cols-2 gap-lg">
           {filtered.map((job) => {
             const total = getJobTotal(job)
             const balance = getJobBalance(job)
@@ -212,70 +211,72 @@ export default function RepairsPage() {
                   ? 'danger'
                   : 'warning'
             return (
-              <div className="job-card" key={job.id}>
-                <div className="job-card__head">
+              <Card variant="base" className="flex-col gap-sm" key={job.id}>
+                <div className="flex justify-between items-start flex-wrap gap-sm">
                   <div>
-                    <div className="job-card__id">{job.job_id}</div>
-                    <div className="job-card__client">{job.client_name}</div>
-                    <div className="job-card__device">
+                    <div className="text-micro-uppercase text-muted">{job.job_id}</div>
+                    <div className="heading-5 mt-1">{job.client_name}</div>
+                    <div className="text-body-sm text-muted mt-1">
                       {job.device_type} · {job.device_brand} {job.device_model}
                     </div>
                   </div>
-                  <div className="flex-col gap-2 items-end" style={{ display: 'flex' }}>
+                  <div className="flex-col gap-xs items-end">
                     <button
-                      className={`badge badge--${statusVariant} badge--clickable`}
+                      className={`badge badge-${statusVariant} cursor-pointer`}
                       onClick={() => cycleStatus(job)}
                       title="Click to cycle status"
+                      style={{ cursor: 'pointer', border: 'none' }}
                     >
                       {job.status}
                     </button>
                     <button
-                      className={`badge badge--${job.payment_status === 'Paid' ? 'success' : 'danger'} badge--clickable`}
+                      className={`badge badge-${job.payment_status === 'Paid' ? 'green-soft' : 'orange'} cursor-pointer`}
                       onClick={() => flipPayment(job)}
                       title="Click to toggle payment"
+                      style={{ cursor: 'pointer', border: 'none' }}
                     >
                       {job.payment_status}
                     </button>
                   </div>
                 </div>
 
-                <div className="job-card__issue">{job.repair_issue}</div>
-                <div className="text-xs text-sec">
+                <div className="text-body-md mt-2">{job.repair_issue}</div>
+                <div className="text-xs text-stone mt-2">
                   📞 {job.mobile_number}
                   {job.job_products.length > 0 &&
                     ` · 🔧 ${job.job_products.length} part(s)`}
                 </div>
 
-                <div className="job-card__foot">
-                  <div className="job-card__amount">
-                    <strong>{formatINR(total)}</strong>
+                <div className="flex justify-between items-center flex-wrap gap-sm mt-4 pt-4" style={{ borderTop: '1px solid var(--color-hairline)' }}>
+                  <div className="flex-col">
+                    <strong className="text-body-md">{formatINR(total)}</strong>
                     {balance > 0 && (
-                      <span style={{ color: 'var(--color-danger)' }}>
+                      <span className="text-accent-pink text-body-sm">
                         Balance: {formatINR(balance)}
                       </span>
                     )}
                   </div>
-                  <div className="job-card__actions">
+                  <div className="flex items-center gap-xs">
                     <a
-                      className="btn--icon btn--sm"
+                      className="btn btn-ghost"
+                      style={{ padding: '8px' }}
                       href={`#/repairs/edit/${job.id}`}
                       title="Edit"
-                      aria-label={`Edit ${job.job_id}`}
                     >
                       <Pencil size={14} />
                     </a>
                     <a
-                      className="btn--icon btn--sm"
+                      className="btn btn-ghost"
+                      style={{ padding: '8px' }}
                       href={`#/invoice/${job.id}`}
                       title="Invoice"
-                      aria-label={`Invoice ${job.job_id}`}
                     >
                       <FileText size={14} />
                     </a>
-                    <button
-                      className="btn--icon btn--sm"
+                    <Button
+                      variant="ghost"
+                      style={{ padding: '8px' }}
                       title="Send WhatsApp"
-                      aria-label={`WhatsApp ${job.client_name}`}
                       onClick={() =>
                         openWhatsApp(
                           buildJobWhatsApp(
@@ -291,18 +292,18 @@ export default function RepairsPage() {
                       }
                     >
                       <WhatsAppIcon size={14} />
-                    </button>
-                    <button
-                      className="btn--icon btn--danger btn--sm"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      style={{ padding: '8px' }}
                       title="Delete"
-                      aria-label={`Delete ${job.job_id}`}
                       onClick={() => setConfirmDelete(job)}
                     >
-                      <Trash2 size={14} />
-                    </button>
+                      <Trash2 size={14} className="text-accent-pink" />
+                    </Button>
                   </div>
                 </div>
-              </div>
+              </Card>
             )
           })}
         </div>
@@ -320,7 +321,7 @@ export default function RepairsPage() {
             <div className="modal__body">
               <p className="text-sm">
                 This will permanently delete{' '}
-                <span className="font-mono fw-700">
+                <span className="font-mono font-bold">
                   {confirmDelete.job_id}
                 </span>{' '}
                 for {confirmDelete.client_name}. Any attached parts will be
@@ -328,15 +329,15 @@ export default function RepairsPage() {
               </p>
             </div>
             <div className="modal__foot">
-              <button
-                className="btn btn--ghost"
+              <Button
+                variant="ghost"
                 onClick={() => setConfirmDelete(null)}
               >
                 Cancel
-              </button>
-              <button className="btn btn--danger" onClick={onDelete}>
+              </Button>
+              <Button variant="danger" onClick={onDelete}>
                 Delete
-              </button>
+              </Button>
             </div>
           </div>
         </div>

@@ -29,6 +29,9 @@ import {
 } from '../services/licenseService'
 import type { LicenseStatus } from '../types'
 import { formatINR } from '../services/whatsappService'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
 
 type DeviceOption = 'Laptop' | 'Desktop' | 'Custom'
 
@@ -206,44 +209,44 @@ export default function RepairFormPage() {
   }
   if (!isEdit && !canCreateJobs(licenseStatus)) {
     return (
-      <div className="card card--pad text-center">
-        <div className="page-title">License required</div>
-        <p className="text-sec mt-2">
+      <Card variant="base" className="flex-col items-center justify-center py-12 text-center">
+        <h2 className="heading-2 mb-4">License required</h2>
+        <p className="text-body-md text-muted mb-6">
           Your trial has ended or your license is revoked. Activate a license
           in Settings to create new repair jobs.
         </p>
-        <a className="btn btn--primary mt-4" href="#/settings">
+        <a className="btn btn-primary" href="#/settings">
           Go to Settings
         </a>
-      </div>
+      </Card>
     )
   }
 
   return (
-    <form className="flex-col" onSubmit={onSubmit} style={{ display: 'flex', gap: 16, maxWidth: 920, margin: '0 auto' }}>
-      <div className="flex items-center gap-3 flex-wrap">
-        <a className="btn--icon" href="#/repairs" aria-label="Back to repairs">
+    <form className="flex-col" onSubmit={onSubmit} style={{ display: 'flex', gap: 'var(--spacing-lg)', maxWidth: 920, margin: '0 auto' }}>
+      <div className="flex items-center gap-sm flex-wrap mb-4">
+        <a className="btn btn-ghost" style={{ padding: '8px' }} href="#/repairs" aria-label="Back to repairs">
           <ArrowLeft size={16} />
         </a>
-        <div className="page-title">
+        <h1 className="heading-2">
           {isEdit ? 'Edit Repair Job' : 'New Repair Job'}
-        </div>
+        </h1>
       </div>
 
       {/* 1. Client details */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <User />
-          <h3>Client Details</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <User className="text-brand-green-dark" />
+          <h3 className="heading-4">Client Details</h3>
         </div>
-        <div className="form-grid">
-          <div className="field">
+        <div className="grid grid-cols-2 gap-md">
+          <div className="flex-col gap-xs">
             <label htmlFor="client_name">
               Customer Name<span className="req">*</span>
             </label>
-            <input
+            <Input
               id="client_name"
-              className="input"
+              fullWidth
               value={form.client_name}
               onChange={(e) => set('client_name', e.target.value)}
             />
@@ -255,9 +258,9 @@ export default function RepairFormPage() {
             <label htmlFor="mobile_number">
               Mobile Number<span className="req">*</span>
             </label>
-            <input
+            <Input
               id="mobile_number"
-              className="input"
+              fullWidth
               value={form.mobile_number}
               onChange={(e) => set('mobile_number', e.target.value)}
               placeholder="+91 …"
@@ -266,40 +269,41 @@ export default function RepairFormPage() {
               <span className="field-error">{errors.mobile_number}</span>
             )}
           </div>
-          <div className="field field--full">
+          <div className="flex-col gap-xs">
             <label htmlFor="address">Address</label>
             <textarea
               id="address"
-              className="textarea"
+              className="input"
+              style={{ minHeight: 80, padding: '12px' }}
               value={form.address}
               onChange={(e) => set('address', e.target.value)}
             />
           </div>
         </div>
-      </section>
+      </Card>
 
       {/* 2. Device information */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <Laptop />
-          <h3>Device Information</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <Laptop className="text-brand-green-dark" />
+          <h3 className="heading-4">Device Information</h3>
         </div>
-        <div className="form-grid">
-          <div className="field">
+        <div className="grid grid-cols-2 gap-md">
+          <div className="flex-col gap-xs">
             <label>Device Type</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(['Laptop', 'Desktop', 'Custom'] as DeviceOption[]).map((opt) => (
-                <button
+                <Button
                   type="button"
                   key={opt}
-                  className={`btn btn--sm ${form.device_option === opt ? 'btn--primary' : 'btn--ghost'}`}
+                  variant={form.device_option === opt ? 'primary' : 'ghost'}
                   onClick={() => {
                     set('device_option', opt)
                     if (opt !== 'Custom') set('device_type', opt)
                   }}
                 >
                   {opt}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -308,9 +312,9 @@ export default function RepairFormPage() {
               <label htmlFor="device_type">
                 Custom Device Type<span className="req">*</span>
               </label>
-              <input
+              <Input
                 id="device_type"
-                className="input"
+                fullWidth
                 value={form.device_type}
                 onChange={(e) => set('device_type', e.target.value)}
                 placeholder="e.g. Tablet, All-in-One"
@@ -324,9 +328,9 @@ export default function RepairFormPage() {
             <label htmlFor="device_brand">
               Brand<span className="req">*</span>
             </label>
-            <input
+            <Input
               id="device_brand"
-              className="input"
+              fullWidth
               value={form.device_brand}
               onChange={(e) => set('device_brand', e.target.value)}
               placeholder="HP, Dell, Lenovo…"
@@ -339,9 +343,9 @@ export default function RepairFormPage() {
             <label htmlFor="device_model">
               Model<span className="req">*</span>
             </label>
-            <input
+            <Input
               id="device_model"
-              className="input"
+              fullWidth
               value={form.device_model}
               onChange={(e) => set('device_model', e.target.value)}
               placeholder="Pavilion 15, ThinkPad X1…"
@@ -352,9 +356,9 @@ export default function RepairFormPage() {
           </div>
           <div className="field">
             <label htmlFor="serial_number">Serial Number</label>
-            <input
+            <Input
               id="serial_number"
-              className="input"
+              fullWidth
               value={form.serial_number}
               onChange={(e) => set('serial_number', e.target.value)}
             />
@@ -363,9 +367,9 @@ export default function RepairFormPage() {
             <label htmlFor="repair_issue">
               Repair Issue<span className="req">*</span>
             </label>
-            <input
+            <Input
               id="repair_issue"
-              className="input"
+              fullWidth
               value={form.repair_issue}
               onChange={(e) => set('repair_issue', e.target.value)}
               placeholder="Not booting, screen cracked…"
@@ -378,20 +382,21 @@ export default function RepairFormPage() {
             <label htmlFor="repair_notes">Repair Notes (internal)</label>
             <textarea
               id="repair_notes"
-              className="textarea"
+              className="input"
+              style={{ minHeight: 80, padding: '12px' }}
               value={form.repair_notes}
               onChange={(e) => set('repair_notes', e.target.value)}
               placeholder="Diagnostics, parts ordered, technician observations…"
             />
           </div>
         </div>
-      </section>
+      </Card>
 
       {/* 3. Diagnostics & components (parts) */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <Stethoscope />
-          <h3>Diagnostics &amp; Components</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <Stethoscope className="text-brand-green-dark" />
+          <h3 className="heading-4">Diagnostics &amp; Components</h3>
         </div>
         <ProductPicker
           products={products}
@@ -399,22 +404,22 @@ export default function RepairFormPage() {
           onChange={(next) => set('job_products', next)}
           jobId={id ?? 'pending'}
         />
-      </section>
+      </Card>
 
       {/* 4. Capital ledger & workflow */}
-      <section className="form-section">
-        <div className="form-section__head">
-          <Calculator />
-          <h3>Capital Ledger &amp; Workflow</h3>
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm pb-4 mb-4" style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+          <Calculator className="text-brand-green-dark" />
+          <h3 className="heading-4">Capital Ledger &amp; Workflow</h3>
         </div>
-        <div className="form-grid">
-          <div className="field">
+        <div className="grid grid-cols-2 gap-md">
+          <div className="flex-col gap-xs">
             <label htmlFor="repair_charge">Labor Charge (₹)</label>
-            <input
+            <Input
               id="repair_charge"
               type="number"
               min={0}
-              className="input"
+              fullWidth
               value={form.repair_charge}
               onChange={(e) =>
                 set('repair_charge', Number(e.target.value) || 0)
@@ -423,11 +428,11 @@ export default function RepairFormPage() {
           </div>
           <div className="field">
             <label htmlFor="advance_paid">Advance Paid (₹)</label>
-            <input
+            <Input
               id="advance_paid"
               type="number"
               min={0}
-              className="input"
+              fullWidth
               value={form.advance_paid}
               onChange={(e) =>
                 set('advance_paid', Number(e.target.value) || 0)
@@ -471,9 +476,10 @@ export default function RepairFormPage() {
               Use a custom intake date
             </label>
             {form.customDateOn && (
-              <input
+              <Input
                 type="date"
-                className="input mt-2"
+                className="mt-2"
+                fullWidth
                 value={form.customDate}
                 onChange={(e) => set('customDate', e.target.value)}
               />
@@ -481,39 +487,39 @@ export default function RepairFormPage() {
           </div>
         </div>
 
-        <div className="ledger mt-4">
-          <div className="ledger__row">
+        <div className="mt-6 flex-col gap-sm" style={{ borderTop: '1px solid var(--color-hairline)', paddingTop: 'var(--spacing-md)' }}>
+          <div className="flex justify-between items-center text-body-sm text-muted">
             <span>Labor Charge</span>
             <span>{formatINR(form.repair_charge)}</span>
           </div>
-          <div className="ledger__row">
+          <div className="flex justify-between items-center text-body-sm text-muted">
             <span>Parts Total ({form.job_products.length})</span>
             <span>{formatINR(partsTotal)}</span>
           </div>
-          <div className="ledger__row ledger__row--total">
-            <strong>Grand Total</strong>
-            <strong>{formatINR(grandTotal)}</strong>
+          <div className="flex justify-between items-center text-body-md mt-2">
+            <strong className="text-ink">Grand Total</strong>
+            <strong className="text-ink">{formatINR(grandTotal)}</strong>
           </div>
-          <div className="ledger__row">
+          <div className="flex justify-between items-center text-body-sm text-muted mt-2">
             <span>Advance Paid</span>
             <span>− {formatINR(form.advance_paid)}</span>
           </div>
-          <div className="ledger__row ledger__row--total">
-            <strong>Balance Due</strong>
-            <strong style={{ color: balanceDue > 0 ? 'var(--color-danger)' : 'var(--color-success)' }}>
+          <div className="flex justify-between items-center text-heading-4 mt-4 pt-4" style={{ borderTop: '1px dashed var(--color-hairline-strong)' }}>
+            <strong className="text-ink">Balance Due</strong>
+            <strong style={{ color: balanceDue > 0 ? 'var(--color-accent-pink)' : 'var(--color-brand-green)' }}>
               {formatINR(balanceDue)}
             </strong>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <div className="flex justify-between gap-3 flex-wrap">
-        <a className="btn btn--ghost" href="#/repairs">
+      <div className="flex justify-between gap-md flex-wrap mt-6">
+        <a className="btn btn-ghost" href="#/repairs">
           Cancel
         </a>
-        <button type="submit" className="btn btn--primary">
-          <Save size={16} /> {isEdit ? 'Save Changes' : 'Create Job'}
-        </button>
+        <Button type="submit" variant="primary">
+          <Save size={16} className="mr-2 inline" /> {isEdit ? 'Save Changes' : 'Create Job'}
+        </Button>
       </div>
     </form>
   )

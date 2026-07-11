@@ -8,6 +8,10 @@ import { Search, Plus, Trash2, PackageX } from 'lucide-react'
 import type { JobProduct, Product } from '../types'
 import { makeInternalId } from '../services/storageService'
 import { formatINR } from '../services/whatsappService'
+import { Input } from './ui/Input'
+import { Button } from './ui/Button'
+import { Badge } from './ui/Badge'
+import { Card } from './ui/Card'
 
 interface ProductPickerProps {
   products: Product[]
@@ -71,160 +75,128 @@ export default function ProductPicker({
     onChange(value.map((v) => (v.id === id ? { ...v, price } : v)))
 
   return (
-    <div>
-      <div style={{ position: 'relative' }}>
-        <div className="flex gap-2">
-          <div className="flex items-center gap-2 flex-1">
-            <Search size={15} className="text-muted" />
-            <input
-              ref={inputRef}
-              className="input"
-              placeholder="Search inventory parts to attach…"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                setOpen(true)
-                setHighlight(0)
-              }}
-              onFocus={() => setOpen(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault()
-                  setHighlight((h) => Math.min(h + 1, matches.length - 1))
-                } else if (e.key === 'ArrowUp') {
-                  e.preventDefault()
-                  setHighlight((h) => Math.max(h - 1, 0))
-                } else if (e.key === 'Enter' && matches[highlight]) {
-                  e.preventDefault()
-                  addProduct(matches[highlight])
-                } else if (e.key === 'Escape') {
-                  setOpen(false)
-                }
-              }}
-              aria-label="Search products"
-            />
-          </div>
-          <input
-            type="number"
-            min={1}
-            className="input"
-            style={{ width: 90 }}
-            value={qty}
-            onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
-            aria-label="Quantity"
+    <div className="relative w-full">
+      <div className="flex flex-wrap gap-sm">
+        <div className="flex items-center gap-sm flex-1 relative">
+          <Search size={15} className="text-muted absolute left-3" />
+          <Input
+            ref={inputRef}
+            style={{ paddingLeft: '32px' }}
+            placeholder="Search inventory parts to attach…"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setOpen(true)
+              setHighlight(0)
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                setHighlight((h) => Math.min(h + 1, matches.length - 1))
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setHighlight((h) => Math.max(h - 0, 0))
+              } else if (e.key === 'Enter' && matches[highlight]) {
+                e.preventDefault()
+                addProduct(matches[highlight])
+              } else if (e.key === 'Escape') {
+                setOpen(false)
+              }
+            }}
+            aria-label="Search products"
           />
         </div>
+        <Input
+          type="number"
+          min={1}
+          style={{ width: 90 }}
+          value={qty}
+          onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
+          aria-label="Quantity"
+        />
+      </div>
 
         {open && matches.length > 0 && (
-          <div
-            className="card"
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 6px)',
-              left: 0,
-              right: 0,
-              zIndex: 20,
-              overflow: 'hidden',
-            }}
-          >
+          <div className="card absolute w-full z-20 mt-xs p-0 overflow-hidden" style={{ top: '100%' }}>
             {matches.map((p, i) => (
               <button
                 key={p.id}
                 type="button"
-                className="flex items-center justify-between"
+                className="flex items-center justify-between w-full"
                 style={{
-                  width: '100%',
                   padding: '10px 14px',
                   textAlign: 'left',
                   background:
-                    i === highlight ? 'var(--color-surface-hover)' : 'transparent',
+                    i === highlight ? 'var(--color-surface-soft)' : 'transparent',
                 }}
                 onMouseEnter={() => setHighlight(i)}
                 onClick={() => addProduct(p)}
               >
                 <span>
-                  <span className="fw-700 text-sm">{p.name}</span>
-                  <span className="text-xs text-sec" style={{ marginLeft: 8 }}>
+                  <span className="text-body-sm-medium">{p.name}</span>
+                  <span className="text-xs text-steel ml-xs">
                     {p.stock_level} in stock
                   </span>
                 </span>
-                <span className="badge badge--info">{formatINR(p.standard_price)}</span>
+                <Badge variant="purple">{formatINR(p.standard_price)}</Badge>
               </button>
             ))}
           </div>
         )}
 
         {open && query.trim() && matches.length === 0 && (
-          <div
-            className="card card--pad text-sm text-sec"
-            style={{
-              position: 'absolute',
-              top: 'calc(100% + 6px)',
-              left: 0,
-              right: 0,
-              zIndex: 20,
-            }}
-          >
+          <Card variant="base" className="absolute w-full z-20 mt-xs text-sm text-steel flex items-center" style={{ top: '100%', padding: 'var(--spacing-md)' }}>
             <PackageX
               size={16}
-              style={{ verticalAlign: '-3px', marginRight: 6 }}
+              className="mr-xs inline"
             />
             No matching parts. Add them in the Inventory page.
-          </div>
+          </Card>
         )}
-      </div>
 
       {value.length > 0 && (
-        <div className="attached-list mt-4">
+        <div className="flex-col gap-sm mt-md">
           {value.map((jp) => (
-            <div className="attached-item" key={jp.id}>
+            <div className="flex flex-wrap items-center justify-between gap-sm p-sm" style={{ borderBottom: '1px solid var(--color-hairline)' }} key={jp.id}>
               <div className="flex-1">
-                <div className="fw-700 text-sm">{jp.name}</div>
-                <div className="text-xs text-sec">
+                <div className="text-body-sm-medium">{jp.name}</div>
+                <div className="text-xs text-steel mt-xs flex items-center gap-xs">
                   {formatINR(jp.price)} ×{' '}
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     value={jp.quantity}
                     onChange={(e) =>
                       updateQty(jp.id, Math.max(1, Number(e.target.value) || 1))
                     }
-                    className="input"
-                    style={{
-                      width: 56,
-                      padding: '2px 6px',
-                      display: 'inline-block',
-                    }}
+                    style={{ width: 60, height: 28, padding: '2px 8px' }}
                   />{' '}
                   ={' '}
-                  <input
+                  <Input
                     type="number"
                     min={0}
                     value={jp.price}
                     onChange={(e) =>
                       updatePrice(jp.id, Math.max(0, Number(e.target.value) || 0))
                     }
-                    className="input"
-                    style={{
-                      width: 72,
-                      padding: '2px 6px',
-                      display: 'inline-block',
-                    }}
+                    style={{ width: 80, height: 28, padding: '2px 8px' }}
                   />
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="fw-700 text-sm">
+              <div className="flex items-center gap-md">
+                <span className="text-body-sm-medium">
                   {formatINR(jp.price * jp.quantity)}
                 </span>
-                <button
+                <Button
                   type="button"
-                  className="btn--icon btn--danger btn--sm"
+                  variant="ghost"
+                  className="text-accent-pink p-xs"
                   onClick={() => removeAt(jp.id)}
                   aria-label={`Remove ${jp.name}`}
                 >
-                  <Trash2 size={14} />
-                </button>
+                  <Trash2 size={16} />
+                </Button>
               </div>
             </div>
           ))}
@@ -233,8 +205,7 @@ export default function ProductPicker({
 
       {value.length === 0 && (
         <div
-          className="text-xs text-muted flex items-center gap-2 mt-2"
-          style={{ fontStyle: 'italic' }}
+          className="text-xs text-muted flex items-center gap-xs mt-sm italic"
         >
           <Plus size={13} /> No parts attached yet.
         </div>

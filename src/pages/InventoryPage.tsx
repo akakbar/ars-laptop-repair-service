@@ -22,6 +22,10 @@ import {
   updateProduct,
 } from '../services/productService'
 import { formatINR } from '../services/whatsappService'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { Input } from '../components/ui/Input'
+import { Badge } from '../components/ui/Badge'
 
 interface ProductForm {
   name: string
@@ -98,101 +102,98 @@ export default function InventoryPage() {
   const lowCount = products.filter(isLowStock).length
 
   return (
-    <div className="flex-col" style={{ display: 'flex', gap: 18 }}>
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="flex-col gap-lg">
+      <div className="flex items-center justify-between flex-wrap gap-sm">
         <div>
-          <div className="page-title">Inventory</div>
-          <div className="page-subtitle">
+          <h1 className="heading-2">Inventory</h1>
+          <p className="text-subtitle text-muted mt-2">
             {products.length} item{products.length === 1 ? '' : 's'}
             {lowCount > 0 && (
-              <span style={{ color: 'var(--color-warning)' }}>
-                {' '}
+              <span className="text-semantic-warning-text ml-2">
                 · {lowCount} low on stock
               </span>
             )}
-          </div>
+          </p>
         </div>
-        <button className="btn btn--primary" onClick={openNew}>
-          <Plus size={16} /> Add Product
-        </button>
+        <Button variant="primary" onClick={openNew}>
+          <Plus size={16} className="mr-2 inline" /> Add Product
+        </Button>
       </div>
 
-      <div className="card card--pad">
-        <div className="flex items-center gap-2">
+      <Card variant="base" className="flex-col gap-md">
+        <div className="flex items-center gap-sm">
           <Search size={16} className="text-muted" />
-          <input
-            className="input"
+          <Input
+            fullWidth
             placeholder="Search products…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-      </div>
+      </Card>
 
       {filtered.length === 0 ? (
-        <div className="card">
-          <div className="empty-state">
-            <div className="empty-state__icon">
-              <PackageX />
-            </div>
-            <div className="fw-700">No products</div>
-            <div className="text-sm text-sec">
-              {products.length === 0
-                ? 'Add your first inventory part to get started.'
-                : 'No products match your search.'}
-            </div>
-          </div>
-        </div>
+        <Card variant="base" className="flex-col items-center justify-center py-12">
+          <PackageX size={48} className="text-muted mb-4" />
+          <h3 className="heading-4">No products</h3>
+          <p className="text-body-sm text-muted mt-2">
+            {products.length === 0
+              ? 'Add your first inventory part to get started.'
+              : 'No products match your search.'}
+          </p>
+        </Card>
       ) : (
-        <div className="card">
-          <div className="table-wrap" style={{ border: 'none' }}>
-            <table className="table">
+        <Card variant="base">
+          <div className="table-wrap" style={{ border: 'none', width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <table className="table" style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
               <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Min Alert</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
+                <tr style={{ borderBottom: '1px solid var(--color-hairline)' }}>
+                  <th style={{ padding: 'var(--spacing-sm)' }}>Name</th>
+                  <th style={{ padding: 'var(--spacing-sm)' }}>Price</th>
+                  <th style={{ padding: 'var(--spacing-sm)' }}>Stock</th>
+                  <th style={{ padding: 'var(--spacing-sm)' }}>Min Alert</th>
+                  <th style={{ padding: 'var(--spacing-sm)' }}>Status</th>
+                  <th style={{ textAlign: 'right', padding: 'var(--spacing-sm)' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((p) => {
                   const low = isLowStock(p)
                   return (
-                    <tr key={p.id}>
-                      <td className="fw-700">{p.name}</td>
-                      <td>{formatINR(p.standard_price)}</td>
-                      <td>{p.stock_level}</td>
-                      <td>{p.min_stock_alert}</td>
-                      <td>
+                    <tr key={p.id} style={{ borderBottom: '1px solid var(--color-hairline-soft)' }}>
+                      <td style={{ padding: 'var(--spacing-sm)', fontWeight: 600 }}>{p.name}</td>
+                      <td style={{ padding: 'var(--spacing-sm)' }}>{formatINR(p.standard_price)}</td>
+                      <td style={{ padding: 'var(--spacing-sm)' }}>{p.stock_level}</td>
+                      <td style={{ padding: 'var(--spacing-sm)' }}>{p.min_stock_alert}</td>
+                      <td style={{ padding: 'var(--spacing-sm)' }}>
                         {low ? (
-                          <span className="badge badge--warning">
-                            <AlertTriangle size={12} /> Low
-                          </span>
+                          <Badge variant="orange">
+                            <AlertTriangle size={12} className="mr-1 inline" /> Low
+                          </Badge>
                         ) : (
-                          <span className="badge badge--success">
-                            <CheckCircle2 size={12} /> Healthy
-                          </span>
+                          <Badge variant="green-soft">
+                            <CheckCircle2 size={12} className="mr-1 inline" /> Healthy
+                          </Badge>
                         )}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
-                          <button
-                            className="btn--icon btn--sm"
+                      <td style={{ textAlign: 'right', padding: 'var(--spacing-sm)' }}>
+                        <div className="flex gap-xs justify-end">
+                          <Button
+                            variant="ghost"
+                            style={{ padding: '8px' }}
                             onClick={() => openEdit(p)}
                             aria-label={`Edit ${p.name}`}
                           >
                             <Pencil size={14} />
-                          </button>
-                          <button
-                            className="btn--icon btn--danger btn--sm"
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            style={{ padding: '8px' }}
                             onClick={() => setConfirmDelete(p)}
                             aria-label={`Delete ${p.name}`}
                           >
-                            <Trash2 size={14} />
-                          </button>
+                            <Trash2 size={14} className="text-accent-pink" />
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -201,7 +202,7 @@ export default function InventoryPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       )}
 
       {modalOpen && (
@@ -280,17 +281,17 @@ export default function InventoryPage() {
                 </div>
               </div>
             </div>
-            <div className="modal__foot">
-              <button
+            <div className="modal__foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-lg)' }}>
+              <Button
                 type="button"
-                className="btn btn--ghost"
+                variant="ghost"
                 onClick={() => setModalOpen(false)}
               >
                 Cancel
-              </button>
-              <button type="submit" className="btn btn--primary">
+              </Button>
+              <Button type="submit" variant="primary">
                 {editing ? 'Save' : 'Add'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -308,14 +309,14 @@ export default function InventoryPage() {
                 undone.
               </p>
             </div>
-            <div className="modal__foot">
-              <button
-                className="btn btn--ghost"
+            <div className="modal__foot" style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-lg)' }}>
+              <Button
+                variant="ghost"
                 onClick={() => setConfirmDelete(null)}
               >
                 Cancel
-              </button>
-              <button className="btn btn--danger" onClick={onDelete}>
+              </Button>
+              <button className="btn btn-primary bg-accent-pink text-white" style={{ backgroundColor: 'var(--color-accent-pink)' }} onClick={onDelete}>
                 Delete
               </button>
             </div>

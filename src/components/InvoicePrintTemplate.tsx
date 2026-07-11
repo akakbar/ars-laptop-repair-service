@@ -51,7 +51,7 @@ export default function InvoicePrintTemplate({
               Invoice No: <span>{job.job_id}</span><br />
               Date: <span>{issued}</span><br />
               Status:{' '}
-              <span style={{ color: paid ? '#15803d' : '#b91c1c' }}>
+              <span className={paid ? 'text-brand-green-dark font-bold' : 'text-accent-pink font-bold'}>
                 {job.payment_status.toUpperCase()}
               </span>
             </div>
