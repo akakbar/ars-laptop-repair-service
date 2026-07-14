@@ -49,14 +49,14 @@ export default function LoginPage() {
         onSubmit={onSubmit}
         style={{ animation: shake ? 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both' : 'none' }}
       >
-        <div className="flex-col items-center text-center mb-xl">
-          <div className="flex items-center justify-center font-bold text-heading-3 mb-md" style={{
+        <div className="flex-col items-center text-center mb-xxl">
+          <div className="flex items-center justify-center font-bold heading-3 mb-lg" style={{
             width: 56, height: 56, borderRadius: 'var(--rounded-md)',
             backgroundColor: 'var(--color-brand-green)', color: 'var(--color-brand-teal-deep)'
           }} aria-hidden>
             ARS
           </div>
-          <h1 className="heading-3 mb-2">ARS Laptop Repair Service</h1>
+          <h1 className="heading-3 whitespace-nowrap">ARS Laptop Repair Service</h1>
         </div>
 
         <div className="flex-col gap-sm mb-lg">
@@ -101,7 +101,7 @@ export default function LoginPage() {
           {submitting ? 'Signing in…' : 'Sign In'}
         </Button>
 
-        <p className="text-xs text-muted text-center mt-6">
+        <p className="text-xs text-muted text-center mt-md">
           Sign in using account credentials.
         </p>
       </form>

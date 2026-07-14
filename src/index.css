@@ -266,6 +266,12 @@ ul, ol {
 .text-steel { color: var(--color-steel); }
 .text-stone { color: var(--color-stone); }
 .text-ink { color: var(--color-ink); }
+.text-center { text-align: center; }
+.whitespace-nowrap { white-space: nowrap; }
+.text-xs { font-size: 12px; line-height: 1.5; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
 .flex { display: flex; }
 .flex-col { display: flex; flex-direction: column; }
 .items-center { align-items: center; }
@@ -329,6 +335,10 @@ ul, ol {
 .mb-sm { margin-bottom: var(--spacing-sm); }
 .mb-md { margin-bottom: var(--spacing-md); }
 .mb-lg { margin-bottom: var(--spacing-lg); }
+.mb-xl { margin-bottom: var(--spacing-xl); }
+.mb-xxl { margin-bottom: var(--spacing-xxl); }
+.mt-xl { margin-top: var(--spacing-xl); }
+.mt-xxl { margin-top: var(--spacing-xxl); }
 .ml-auto { margin-left: auto; }
 .mr-auto { margin-right: auto; }
 .ml-xs { margin-left: var(--spacing-xs); }
