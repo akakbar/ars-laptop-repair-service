@@ -3,7 +3,7 @@
 
   # 🛠️ ARS Laptop Repair Service
   
-  **An elegant, modern repair shop management system powered by Supabase.**
+  **An elegant, modern repair shop management system powered.**
   
   <p align="center">
     <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react&logoColor=white" alt="React" /></a>
