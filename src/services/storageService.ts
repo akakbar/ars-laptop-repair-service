@@ -5,8 +5,6 @@
  */
 
 import type {
-  Product,
-  RepairJob,
   ShopSettings,
   ThemeName,
 } from '../types'
@@ -38,7 +36,7 @@ export const KEYS = {
 // ─────────────────────────────────────────────────────────────────────────────
 export const DEFAULT_SETTINGS: ShopSettings = {
   owner_name: 'Mechanic',
-  shop_name: 'Computer Repair Shop',
+  shop_name: 'Laptop Repair Shop',
   shop_contact: '',
   shop_email: '',
   shop_address: '',
@@ -121,44 +119,6 @@ export function setPassword(pw: string): void {
   setRaw(KEYS.PASSWORD, pw)
 }
 
-// Repair jobs
-export function getJobs(): RepairJob[] {
-  const jobs = getJSON<RepairJob[]>(KEYS.REPAIR_JOBS, [])
-  return Array.isArray(jobs) ? jobs : []
-}
-export function setJobs(jobs: RepairJob[]): void {
-  setJSON(KEYS.REPAIR_JOBS, jobs)
-}
-
-// Products
-export function getProducts(): Product[] {
-  const products = getJSON<Product[]>(KEYS.PRODUCTS, [])
-  return Array.isArray(products) ? products : []
-}
-export function setProducts(products: Product[]): void {
-  setJSON(KEYS.PRODUCTS, products)
-}
-
-// Shop settings
-export function getSettings(): ShopSettings {
-  return {
-    owner_name: getRaw(KEYS.OWNER_NAME) ?? DEFAULT_SETTINGS.owner_name,
-    shop_name: getRaw(KEYS.SHOP_NAME) ?? DEFAULT_SETTINGS.shop_name,
-    shop_contact: getRaw(KEYS.SHOP_CONTACT) ?? '',
-    shop_email: getRaw(KEYS.SHOP_EMAIL) ?? '',
-    shop_address: getRaw(KEYS.SHOP_ADDRESS) ?? '',
-    demo_password: getPassword(),
-  }
-}
-
-export function setSettings(settings: ShopSettings): void {
-  setRaw(KEYS.OWNER_NAME, settings.owner_name)
-  setRaw(KEYS.SHOP_NAME, settings.shop_name)
-  setRaw(KEYS.SHOP_CONTACT, settings.shop_contact)
-  setRaw(KEYS.SHOP_EMAIL, settings.shop_email)
-  setRaw(KEYS.SHOP_ADDRESS, settings.shop_address)
-  setPassword(settings.demo_password)
-}
 
 // Theme
 export function getTheme(): ThemeName {

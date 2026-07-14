@@ -183,7 +183,7 @@ export function buildPurchaseMessage(
   return [
     `*License Purchase Request*`,
     ``,
-    `I'd like to buy the ARS Computer Repair Service license.`,
+    `I'd like to buy the ARS Laptop Repair Service license.`,
     ``,
     `*Plan:* ${planLabel} (${formatINR(planPrice)})`,
     `*Shop:* ${ctx.shopName}`,

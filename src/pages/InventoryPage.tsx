@@ -2,7 +2,7 @@
  * InventoryPage — full CRUD for products. PRD §6.4.
  */
 
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, useEffect, type FormEvent } from 'react'
 import {
   Plus,
   Pencil,
@@ -42,14 +42,27 @@ const EMPTY_FORM: ProductForm = {
 }
 
 export default function InventoryPage() {
-  const [products, setProducts] = useState<Product[]>(() => getAllProducts())
+  const [products, setProducts] = useState<Product[]>([])
+  const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<Product | null>(null)
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM)
   const [modalOpen, setModalOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<Product | null>(null)
 
-  const refresh = () => setProducts(getAllProducts())
+  const refresh = async () => {
+    const data = await getAllProducts()
+    setProducts(data)
+  }
+
+  useEffect(() => {
+    async function load() {
+      const data = await getAllProducts()
+      setProducts(data)
+      setLoading(false)
+    }
+    load()
+  }, [])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -74,32 +87,34 @@ export default function InventoryPage() {
     setModalOpen(true)
   }
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!form.name.trim()) {
       toast.error('Product name is required.')
       return
     }
     if (editing) {
-      updateProduct(editing.id, form)
+      await updateProduct(editing.id, form)
       toast.success('Product updated.')
     } else {
-      createProduct(form)
+      await createProduct(form)
       toast.success('Product added.')
     }
     setModalOpen(false)
-    refresh()
+    await refresh()
   }
 
-  const onDelete = () => {
+  const onDelete = async () => {
     if (!confirmDelete) return
-    deleteProduct(confirmDelete.id)
+    await deleteProduct(confirmDelete.id)
     toast.success('Product deleted.')
     setConfirmDelete(null)
-    refresh()
+    await refresh()
   }
 
   const lowCount = products.filter(isLowStock).length
+
+  if (loading) return <div>Loading...</div>
 
   return (
     <div className="flex-col gap-lg">

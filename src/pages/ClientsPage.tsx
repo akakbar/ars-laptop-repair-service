@@ -13,7 +13,9 @@ import {
 import WhatsAppIcon from '../components/icons/WhatsAppIcon'
 import type { ClientAggregate, RepairJob } from '../types'
 import { getAllJobsSorted, getJobTotal } from '../services/repairService'
-import { getSettings } from '../services/storageService'
+import { getSettings } from '../services/settingsService'
+import type { ShopSettings } from '../types'
+import { useEffect } from 'react'
 import { formatINR } from '../services/whatsappService'
 import WhatsAppTemplates from '../components/WhatsAppTemplates'
 import { Button } from '../components/ui/Button'
@@ -47,8 +49,23 @@ function aggregate(jobs: RepairJob[]): ClientAggregate[] {
 }
 
 export default function ClientsPage() {
-  const jobs = useMemo(() => getAllJobsSorted(), [])
-  const settings = useMemo(() => getSettings(), [])
+  const [jobs, setJobs] = useState<RepairJob[]>([])
+  const [settings, setSettings] = useState<ShopSettings | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function load() {
+      const [j, s] = await Promise.all([
+        getAllJobsSorted(),
+        getSettings()
+      ])
+      setJobs(j)
+      setSettings(s)
+      setLoading(false)
+    }
+    load()
+  }, [])
+
   const clients = useMemo(() => aggregate(jobs), [jobs])
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -64,10 +81,12 @@ export default function ClientsPage() {
   }, [clients, query])
 
   const ctx = {
-    shopName: settings.shop_name,
-    shopContact: settings.shop_contact,
-    ownerName: settings.owner_name,
+    shopName: settings?.shop_name ?? '',
+    shopContact: settings?.shop_contact ?? '',
+    ownerName: settings?.owner_name ?? '',
   }
+
+  if (loading || !settings) return <div>Loading...</div>
 
   return (
     <div className="flex-col gap-lg">

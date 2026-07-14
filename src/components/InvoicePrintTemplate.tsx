@@ -23,7 +23,7 @@ export default function InvoicePrintTemplate({
   const total = getJobTotal(job)
   const balance = getJobBalance(job)
   const paid = job.payment_status === 'Paid'
-  const shopName = settings.shop_name || 'Computer Repair Shop'
+  const shopName = settings.shop_name || 'Laptop Repair Shop'
 
   const issued = new Date(job.created_at).toLocaleDateString('en-IN', {
     day: '2-digit',

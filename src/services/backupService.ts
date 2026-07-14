@@ -1,41 +1,35 @@
-/**
- * backupService — JSON backup export / import / validate / restore.
- * See PRD §6.9.
- */
-
 import type { BackupData, BackupValidationResult } from '../types'
 import {
   getInstallationId,
-  getJobs,
   getLicenseKey,
   getPrintedInvoices,
-  getProducts,
-  getSettings,
   setInstallationId,
   setLastBackupTime,
-  setProducts,
-  setSettings,
-  setJobs,
   setLicenseKey,
   setPrintedInvoices,
 } from './storageService'
+import { getAllJobsSorted, createJob, deleteJob } from './repairService'
+import { getAllProducts, createProduct, deleteProduct } from './productService'
+import { getSettings, setSettings } from './settingsService'
 
-export const APP_NAME = 'ARS Computer Repair Service'
+export const APP_NAME = 'ARS Laptop Repair Service'
 export const BACKUP_VERSION = '1.0.0'
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Build a backup object from current localStorage state.
-// ─────────────────────────────────────────────────────────────────────────────
+export async function buildBackup(): Promise<BackupData> {
+  const [jobs, products, settings] = await Promise.all([
+    getAllJobsSorted(),
+    getAllProducts(),
+    getSettings()
+  ])
 
-export function buildBackup(): BackupData {
   return {
     version: BACKUP_VERSION,
     timestamp: new Date().toISOString(),
     appName: APP_NAME,
     data: {
-      repair_jobs: getJobs(),
-      products: getProducts(),
-      settings: getSettings(),
+      repair_jobs: jobs,
+      products: products,
+      settings: settings,
       license: {
         installation_id: getInstallationId() ?? '',
         license_key: getLicenseKey(),
@@ -45,7 +39,6 @@ export function buildBackup(): BackupData {
   }
 }
 
-/** Filename: `ARS-Backup-{YYYY-MM-DD}.json`. */
 export function backupFilename(): string {
   const d = new Date()
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -54,9 +47,8 @@ export function backupFilename(): string {
   return `ARS-Backup-${date}.json`
 }
 
-/** Trigger a browser download of the backup JSON (PRD BAK-01). */
-export function exportBackup(): void {
-  const data = buildBackup()
+export async function exportBackup(): Promise<void> {
+  const data = await buildBackup()
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: 'application/json',
   })
@@ -70,10 +62,6 @@ export function exportBackup(): void {
   URL.revokeObjectURL(url)
   setLastBackupTime(data.timestamp)
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Validation (PRD BAK-03)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export function validateBackup(json: unknown): BackupValidationResult {
   if (typeof json !== 'object' || json === null) {
@@ -102,7 +90,6 @@ export function validateBackup(json: unknown): BackupValidationResult {
   return { valid: true, data: obj as BackupData }
 }
 
-/** Read & validate a File selected by the user. */
 export function readBackupFile(file: File): Promise<BackupValidationResult> {
   return new Promise((resolve) => {
     const reader = new FileReader()
@@ -120,15 +107,53 @@ export function readBackupFile(file: File): Promise<BackupValidationResult> {
   })
 }
 
-/**
- * Restore a validated backup — replaces all current data (PRD BAK-04).
- * Caller is responsible for confirmation. Caller reloads the page afterward
- * (PRD BAK-05) so all components re-read fresh state.
- */
-export function restoreBackup(data: BackupData): void {
-  setJobs(data.data.repair_jobs)
-  setProducts(data.data.products)
-  setSettings(data.data.settings)
+export async function restoreBackup(data: BackupData): Promise<void> {
+  // Clear existing
+  const currentJobs = await getAllJobsSorted()
+  for (const job of currentJobs) {
+    await deleteJob(job.id)
+  }
+  
+  const currentProducts = await getAllProducts()
+  for (const p of currentProducts) {
+    await deleteProduct(p.id)
+  }
+
+  // Insert restored products
+  for (const p of data.data.products) {
+    await createProduct({
+      name: p.name,
+      standard_price: p.standard_price,
+      stock_level: p.stock_level,
+      min_stock_alert: p.min_stock_alert
+    })
+  }
+
+  // Insert restored jobs (excluding auto-generated ids so we let Supabase handle it)
+  // For a perfect restore we might need to preserve job_ids, but createJob handles nextJobId
+  // To avoid complexity, we just recreate the jobs sequentially.
+  for (const j of data.data.repair_jobs) {
+    await createJob({
+      client_name: j.client_name,
+      mobile_number: j.mobile_number,
+      address: j.address,
+      device_type: j.device_type,
+      device_brand: j.device_brand,
+      device_model: j.device_model,
+      serial_number: j.serial_number,
+      repair_issue: j.repair_issue,
+      repair_notes: j.repair_notes,
+      status: j.status,
+      repair_charge: j.repair_charge,
+      payment_status: j.payment_status,
+      advance_paid: j.advance_paid,
+      customCreatedAt: j.created_at,
+      job_products: j.job_products
+    })
+  }
+
+  await setSettings(data.data.settings)
+  
   if (data.data.license.installation_id) {
     setInstallationId(data.data.license.installation_id)
   }

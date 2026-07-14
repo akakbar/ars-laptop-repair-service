@@ -1,70 +1,75 @@
-/**
- * productService — inventory CRUD + stock filtering.
- * See PRD §6.4.
- */
-
 import type { Product } from '../types'
-import {
-  getProducts,
-  makeInternalId,
-  setProducts,
-} from './storageService'
+import { supabase } from '../lib/supabase'
 
 export type ProductInput = Omit<Product, 'id' | 'created_at'>
 
-/** Return all products (creation order). */
-export function getAllProducts(): Product[] {
-  return getProducts()
-}
-
-/** Find a single product by id. */
-export function getProduct(id: string): Product | undefined {
-  return getProducts().find((p) => p.id === id)
-}
-
-/** Create a new product. */
-export function createProduct(input: ProductInput): Product {
-  const product: Product = {
-    ...input,
-    id: makeInternalId('prod-'),
-    created_at: new Date().toISOString(),
+export async function getAllProducts(): Promise<Product[]> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .order('created_at', { ascending: true })
+  
+  if (error) {
+    console.error('Error fetching products:', error)
+    return []
   }
-  const products = getProducts()
-  products.push(product)
-  setProducts(products)
-  return product
+  return data as Product[]
 }
 
-/** Update an existing product by id. */
-export function updateProduct(
+export async function getProduct(id: string): Promise<Product | undefined> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('id', id)
+    .single()
+  
+  if (error || !data) return undefined
+  return data as Product
+}
+
+export async function createProduct(input: ProductInput): Promise<Product> {
+  const { data, error } = await supabase
+    .from('products')
+    .insert([input])
+    .select()
+    .single()
+    
+  if (error || !data) {
+    throw new Error('Failed to create product: ' + error?.message)
+  }
+  return data as Product
+}
+
+export async function updateProduct(
   id: string,
   patch: Partial<ProductInput>,
-): Product | null {
-  const products = getProducts()
-  const idx = products.findIndex((p) => p.id === id)
-  if (idx === -1) return null
-  products[idx] = { ...products[idx], ...patch }
-  setProducts(products)
-  return products[idx]
+): Promise<Product | null> {
+  const { data, error } = await supabase
+    .from('products')
+    .update(patch)
+    .eq('id', id)
+    .select()
+    .single()
+    
+  if (error) return null
+  return data as Product
 }
 
-/** Delete a product by id. */
-export function deleteProduct(id: string): void {
-  setProducts(getProducts().filter((p) => p.id !== id))
+export async function deleteProduct(id: string): Promise<void> {
+  await supabase.from('products').delete().eq('id', id)
 }
 
-/** Adjust stock level (used internally by repairService stock sync). */
-export function adjustStock(productId: string, delta: number): void {
-  const products = getProducts()
-  const idx = products.findIndex((p) => p.id === productId)
-  if (idx === -1) return
-  products[idx].stock_level = products[idx].stock_level + delta
-  setProducts(products)
+export async function adjustStock(productId: string, delta: number): Promise<void> {
+  // To avoid race conditions, we would ideally use an RPC function in Supabase, 
+  // but for simplicity we fetch and update here.
+  const product = await getProduct(productId)
+  if (!product) return
+  
+  await supabase
+    .from('products')
+    .update({ stock_level: product.stock_level + delta })
+    .eq('id', productId)
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Filtering helpers (PRD INV-03 / INV-04)
-// ─────────────────────────────────────────────────────────────────────────────
 
 export function isLowStock(p: Product): boolean {
   return p.stock_level <= p.min_stock_alert
@@ -72,14 +77,4 @@ export function isLowStock(p: Product): boolean {
 
 export function isHealthyStock(p: Product): boolean {
   return p.stock_level > p.min_stock_alert
-}
-
-/** Products at or below their alert threshold. */
-export function getLowStockProducts(): Product[] {
-  return getProducts().filter(isLowStock)
-}
-
-/** Products above their alert threshold. */
-export function getHealthyStockProducts(): Product[] {
-  return getProducts().filter(isHealthyStock)
 }

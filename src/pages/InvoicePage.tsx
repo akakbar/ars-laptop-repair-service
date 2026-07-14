@@ -14,7 +14,8 @@ import {
   recordPrintedInvoice,
 } from '../services/licenseService'
 import { getJob } from '../services/repairService'
-import { getSettings } from '../services/storageService'
+import { getSettings } from '../services/settingsService'
+import type { RepairJob, ShopSettings } from '../types'
 import InvoicePrintTemplate from '../components/InvoicePrintTemplate'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -26,12 +27,20 @@ export default function InvoicePage() {
     ready: boolean
     license?: LicenseState
     jobId?: string
+    job?: RepairJob
+    settings?: ShopSettings
   }>({ ready: false })
 
   useEffect(() => {
-    getLicenseState().then((license) =>
-      setState({ ready: true, license, jobId: id }),
-    )
+    async function load() {
+      const [license, jobData, settingsData] = await Promise.all([
+        getLicenseState(),
+        id ? getJob(id) : Promise.resolve(undefined),
+        getSettings()
+      ])
+      setState({ ready: true, license, jobId: id, job: jobData, settings: settingsData })
+    }
+    load()
   }, [id])
 
   if (!state.ready || !state.license) {
@@ -42,14 +51,14 @@ export default function InvoicePage() {
     )
   }
 
-  const job = id ? getJob(id) : undefined
+  const job = state.job
   if (!job) {
     toast.error('Job not found.')
     navigate('/repairs')
     return null
   }
 
-  const settings = getSettings()
+  const settings = state.settings!
   const printable = canPrintInvoice(state.license.status, job.job_id)
 
   const onPrint = () => {

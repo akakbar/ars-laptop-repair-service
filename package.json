@@ -1,9 +1,9 @@
 {
-  "name": "ars-computer-repair-service",
+  "name": "ars-laptop-repair-service",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "ARS Computer Repair Service — offline-capable repair shop management system (zero infrastructure)",
+  "description": "ARS Laptop Repair Service — offline-capable repair shop management system (zero infrastructure)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -12,6 +12,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.110.5",
     "lucide-react": "^0.460.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

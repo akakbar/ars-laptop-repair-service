@@ -27,7 +27,8 @@ import {
   togglePayment,
   updateJob,
 } from '../services/repairService'
-import { getSettings } from '../services/storageService'
+import { getSettings } from '../services/settingsService'
+import type { ShopSettings } from '../types'
 import { getLicenseState, canCreateJobs } from '../services/licenseService'
 import type { LicenseStatus } from '../types'
 import { formatINR, openWhatsApp, buildJobWhatsApp } from '../services/whatsappService'
@@ -40,7 +41,9 @@ const PAYMENTS: (PaymentStatus | 'All')[] = ['All', 'Paid', 'Unpaid']
 
 export default function RepairsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [jobs, setJobs] = useState<RepairJob[]>(() => getAllJobsSorted())
+  const [jobs, setJobs] = useState<RepairJob[]>([])
+  const [settings, setSettings] = useState<ShopSettings | null>(null)
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const [statusFilter, setStatusFilter] = useState<typeof STATUSES[number]>('All')
   const [paymentFilter, setPaymentFilter] =
@@ -49,7 +52,23 @@ export default function RepairsPage() {
   const [confirmDelete, setConfirmDelete] = useState<RepairJob | null>(null)
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus>('trial')
 
-  const refresh = () => setJobs(getAllJobsSorted())
+  const refresh = async () => {
+    const data = await getAllJobsSorted()
+    setJobs(data)
+  }
+
+  useEffect(() => {
+    async function load() {
+      const [j, s] = await Promise.all([
+        getAllJobsSorted(),
+        getSettings()
+      ])
+      setJobs(j)
+      setSettings(s)
+      setLoading(false)
+    }
+    load()
+  }, [])
 
   useEffect(() => {
     getLicenseState().then((s) => setLicenseStatus(s.status))
@@ -87,30 +106,31 @@ export default function RepairsPage() {
     setSearchParams(v ? { search: v } : {}, { replace: true })
   }
 
-  const cycleStatus = (job: RepairJob) => {
+  const cycleStatus = async (job: RepairJob) => {
     const ns = nextStatus(job.status)
-    updateJob(job.id, { status: ns })
+    await updateJob(job.id, { status: ns })
     toast.success(`Status → ${ns}`)
     refresh()
   }
 
-  const flipPayment = (job: RepairJob) => {
+  const flipPayment = async (job: RepairJob) => {
     const np = togglePayment(job.payment_status)
-    updateJob(job.id, { payment_status: np })
+    await updateJob(job.id, { payment_status: np })
     toast.success(`Payment → ${np}`)
     refresh()
   }
 
-  const onDelete = () => {
+  const onDelete = async () => {
     if (!confirmDelete) return
-    deleteJob(confirmDelete.id)
+    await deleteJob(confirmDelete.id)
     toast.success('Job deleted.')
     setConfirmDelete(null)
     refresh()
   }
 
-  const settings = getSettings()
   const canCreate = canCreateJobs(licenseStatus)
+
+  if (loading || !settings) return <div>Loading...</div>
 
   return (
     <div className="flex-col gap-lg">

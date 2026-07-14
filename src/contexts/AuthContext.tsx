@@ -12,45 +12,46 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { getPassword, getSession, setSession } from '../services/storageService'
+import { supabase } from '../lib/supabase'
 
 interface AuthContextValue {
   isAuthenticated: boolean
-  /** Returns true if the password matched. Includes a simulated 300ms delay. */
-  login: (password: string) => Promise<boolean>
+  /** Signs in via Supabase Auth */
+  login: (email: string, password: string) => Promise<boolean>
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() =>
-    getSession(),
-  )
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
 
-  // Keep storage in sync if another tab logs in/out.
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === 'demo_session') setIsAuthenticated(getSession())
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
+    // Check initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAuthenticated(!!session)
+    })
+
+    // Listen for auth state changes (login, logout, cross-tab)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session)
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
 
-  const login = useCallback(async (password: string): Promise<boolean> => {
-    // Simulated UX delay (PRD AUTH-07).
-    await new Promise((r) => setTimeout(r, 300))
-    const ok = password === getPassword()
-    if (ok) {
-      setSession(true)
-      setIsAuthenticated(true)
-    }
-    return ok
+  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+    return !error
   }, [])
 
-  const logout = useCallback(() => {
-    setSession(false)
-    setIsAuthenticated(false)
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut()
   }, [])
 
   const value = useMemo(

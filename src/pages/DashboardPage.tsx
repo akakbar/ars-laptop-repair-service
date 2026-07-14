@@ -1,9 +1,4 @@
-/**
- * DashboardPage — greeting, KPIs, revenue chart, activity, stock alerts.
- * PRD §6.2.
- */
-
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import {
   CalendarClock,
   Clock,
@@ -17,8 +12,9 @@ import ActivityTimeline from '../components/ActivityTimeline'
 import StockAlerts from '../components/StockAlerts'
 import { getAllJobsSorted, getJobBalance, getJobTotal } from '../services/repairService'
 import { getAllProducts } from '../services/productService'
-import { getSettings } from '../services/storageService'
+import { getSettings } from '../services/settingsService'
 import { formatINR } from '../services/whatsappService'
+import type { RepairJob, Product, ShopSettings } from '../types'
 
 import { Card } from '../components/ui/Card'
 
@@ -39,9 +35,25 @@ function isSameDay(iso: string, ref = new Date()): boolean {
 }
 
 export default function DashboardPage() {
-  const jobs = useMemo(() => getAllJobsSorted(), [])
-  const products = useMemo(() => getAllProducts(), [])
-  const settings = useMemo(() => getSettings(), [])
+  const [jobs, setJobs] = useState<RepairJob[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [settings, setSettings] = useState<ShopSettings | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function load() {
+      const [j, p, s] = await Promise.all([
+        getAllJobsSorted(),
+        getAllProducts(),
+        getSettings()
+      ])
+      setJobs(j)
+      setProducts(p)
+      setSettings(s)
+      setLoading(false)
+    }
+    load()
+  }, [])
 
   const kpi = useMemo(() => {
     const totalToday = jobs.filter((j) => isSameDay(j.created_at)).length
@@ -54,6 +66,8 @@ export default function DashboardPage() {
       .reduce((sum, j) => sum + getJobBalance(j), 0)
     return { totalToday, pending, completedToday, unpaidBalance }
   }, [jobs])
+
+  if (loading || !settings) return <div>Loading...</div>
 
   return (
     <div className="flex-col gap-lg">

@@ -13,6 +13,7 @@ import { Input } from '../components/ui/Input'
 export default function LoginPage() {
   const { isAuthenticated, login } = useAuth()
   const navigate = useNavigate()
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [shake, setShake] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -25,14 +26,14 @@ export default function LoginPage() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
-    const ok = await login(password)
+    const ok = await login(email, password)
     setSubmitting(false)
     if (ok) {
       toast.success('Welcome back!')
       navigate('/', { replace: true })
     } else {
       setShake(true)
-      toast.error('Incorrect password.')
+      toast.error('Incorrect email or password.')
       setTimeout(() => setShake(false), 450)
     }
   }
@@ -55,39 +56,54 @@ export default function LoginPage() {
           }} aria-hidden>
             ARS
           </div>
-          <h1 className="heading-3 mb-2">ARS Computer Repair Service</h1>
+          <h1 className="heading-3 mb-2">ARS Laptop Repair Service</h1>
           <p className="text-body-md text-muted">Sign in to manage your repair workshop</p>
         </div>
 
-        <div className="flex-col gap-xs mb-lg">
-          <label htmlFor="password" className="flex items-center text-body-sm text-ink font-medium">
-            <Lock size={14} className="mr-2" />
-            Password
-          </label>
-          <Input
-            id="password"
-            type="password"
-            fullWidth
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            autoFocus
-            autoComplete="current-password"
-          />
+        <div className="flex-col gap-sm mb-lg">
+          <div className="flex-col gap-xs">
+            <label htmlFor="email" className="flex items-center text-body-sm text-ink font-medium">
+              Email
+            </label>
+            <Input
+              id="email"
+              type="email"
+              fullWidth
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@example.com"
+              autoFocus
+              autoComplete="email"
+            />
+          </div>
+          <div className="flex-col gap-xs">
+            <label htmlFor="password" className="flex items-center text-body-sm text-ink font-medium">
+              <Lock size={14} className="mr-2" />
+              Password
+            </label>
+            <Input
+              id="password"
+              type="password"
+              fullWidth
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+            />
+          </div>
         </div>
 
         <Button
           type="submit"
           variant="primary"
           style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
-          disabled={submitting || !password}
+          disabled={submitting || !email || !password}
         >
           {submitting ? 'Signing in…' : 'Sign In'}
         </Button>
 
         <p className="text-xs text-muted text-center mt-6">
-          Default password is <code className="font-mono bg-surface-hover px-1 py-0.5 rounded">password</code> —
-          change it in Settings.
+          Sign in using your Supabase account credentials.
         </p>
       </form>
 

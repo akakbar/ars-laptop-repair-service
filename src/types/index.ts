@@ -1,5 +1,5 @@
 /**
- * ARS Computer Repair Service — Type Definitions
+ * ARS Laptop Repair Service — Type Definitions
  * Centralized contract for the entire application data model.
  */
 

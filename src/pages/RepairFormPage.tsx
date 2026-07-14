@@ -3,7 +3,7 @@
  * live ledger summary and a ProductPicker. PRD §6.3.2.
  */
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   User,
@@ -22,6 +22,7 @@ import type {
 } from '../types'
 import { createJob, getJob, updateJob } from '../services/repairService'
 import { getAllProducts } from '../services/productService'
+import type { Product } from '../types'
 import ProductPicker from '../components/ProductPicker'
 import {
   canCreateJobs,
@@ -84,47 +85,47 @@ export default function RepairFormPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus>('trial')
   const [licenseChecked, setLicenseChecked] = useState(false)
+  const [products, setProducts] = useState<Product[]>([])
 
   useEffect(() => {
-    getLicenseState().then((s) => {
+    async function load() {
+      const [s, p] = await Promise.all([getLicenseState(), getAllProducts()])
       setLicenseStatus(s.status)
       setLicenseChecked(true)
-    })
-  }, [])
+      setProducts(p)
 
-  // Load existing job in edit mode.
-  useEffect(() => {
-    if (!id) return
-    const job = getJob(id)
-    if (!job) {
-      toast.error('Job not found.')
-      navigate('/repairs')
-      return
+      if (id) {
+        const job = await getJob(id)
+        if (!job) {
+          toast.error('Job not found.')
+          navigate('/repairs')
+          return
+        }
+        const isCustom =
+          job.device_type !== 'Laptop' && job.device_type !== 'Desktop'
+        setForm({
+          client_name: job.client_name,
+          mobile_number: job.mobile_number,
+          address: job.address ?? '',
+          device_option: isCustom ? 'Custom' : (job.device_type as DeviceOption),
+          device_type: job.device_type,
+          device_brand: job.device_brand,
+          device_model: job.device_model,
+          serial_number: job.serial_number ?? '',
+          repair_issue: job.repair_issue,
+          repair_notes: job.repair_notes ?? '',
+          status: job.status,
+          payment_status: job.payment_status,
+          repair_charge: job.repair_charge,
+          advance_paid: job.advance_paid,
+          customDateOn: false,
+          customDate: new Date(job.created_at).toISOString().slice(0, 10),
+          job_products: job.job_products,
+        })
+      }
     }
-    const isCustom =
-      job.device_type !== 'Laptop' && job.device_type !== 'Desktop'
-    setForm({
-      client_name: job.client_name,
-      mobile_number: job.mobile_number,
-      address: job.address ?? '',
-      device_option: isCustom ? 'Custom' : (job.device_type as DeviceOption),
-      device_type: job.device_type,
-      device_brand: job.device_brand,
-      device_model: job.device_model,
-      serial_number: job.serial_number ?? '',
-      repair_issue: job.repair_issue,
-      repair_notes: job.repair_notes ?? '',
-      status: job.status,
-      payment_status: job.payment_status,
-      repair_charge: job.repair_charge,
-      advance_paid: job.advance_paid,
-      customDateOn: false,
-      customDate: new Date(job.created_at).toISOString().slice(0, 10),
-      job_products: job.job_products,
-    })
+    load()
   }, [id, navigate])
-
-  const products = useMemo(() => getAllProducts(), [])
 
   const set = <K extends keyof FormState>(key: K, val: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: val }))
@@ -150,7 +151,7 @@ export default function RepairFormPage() {
     return Object.keys(e).length === 0
   }
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!validate()) {
       toast.error('Please fill all required fields.')
@@ -189,10 +190,10 @@ export default function RepairFormPage() {
     }
 
     if (isEdit && id) {
-      updateJob(id, payload)
+      await updateJob(id, payload)
       toast.success('Job updated.')
     } else {
-      createJob(payload)
+      await createJob(payload)
       toast.success('Job created.')
     }
     navigate('/repairs')
