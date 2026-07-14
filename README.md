@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/favicon.svg" alt="Logo" width="100" height="100">
 
-  # 🛠️ ARS Computer Repair Service
+  # 🛠️ ARS Laptop Repair Service
   
   **An elegant, modern, and offline-capable repair shop management system with zero infrastructure requirements.**
   
@@ -15,7 +15,7 @@
 
 <br />
 
-> **ARS Computer Repair Service** redefines how computer repair shops manage their daily operations. Built with cutting-edge web technologies, it runs entirely in your browser without requiring a backend server—offering a **fast, secure, and offline-first** experience.
+> **ARS Laptop Repair Service** redefines how laptop repair shops manage their daily operations. Built with cutting-edge web technologies, it runs entirely in your browser without requiring a backend server—offering a **fast, secure, and offline-first** experience.
 
 <br />
 
@@ -55,10 +55,10 @@ Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Akai-Abd/ARS-Computer-Repair-Service.git
+git clone https://github.com/akakbar/ars-laptop-repair-service.git
 
 # 2. Navigate into the directory
-cd ARS-Computer-Repair-Service
+cd ars-laptop-repair-service
 
 # 3. Install dependencies
 npm install
@@ -85,10 +85,10 @@ This will generate a `dist/` folder containing the minified and optimized applic
 
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are always welcome! Feel free to check the [issues page](https://github.com/Akai-Abd/ARS-Computer-Repair-Service/issues) if you want to contribute.
+Contributions, issues, and feature requests are always welcome! Feel free to check the [issues page](https://github.com/akakbar/ars-laptop-repair-service/issues) if you want to contribute.
 
 <br />
 
 <div align="center">
-  <sub>Built By ❤️  <a href="https://github.com/Akai-Abd">Akai</a></sub>
+  <sub>Built By ❤️  <a href="https://github.com/akakbar">akakbar</a></sub>
 </div>
