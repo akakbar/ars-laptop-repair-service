@@ -57,7 +57,6 @@ export default function LoginPage() {
             ARS
           </div>
           <h1 className="heading-3 mb-2">ARS Laptop Repair Service</h1>
-          <p className="text-body-md text-muted">Sign in to manage your repair workshop</p>
         </div>
 
         <div className="flex-col gap-sm mb-lg">
@@ -103,7 +102,7 @@ export default function LoginPage() {
         </Button>
 
         <p className="text-xs text-muted text-center mt-6">
-                 Sign in using account credentials.
+          Sign in using account credentials.
         </p>
       </form>
 
