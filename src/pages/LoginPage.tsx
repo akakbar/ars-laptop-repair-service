@@ -45,7 +45,7 @@ export default function LoginPage() {
       <div className="absolute bottom-offset right-offset w-600 h-600 rounded-full bg-accent-blue opacity-10 blur-3xl pointer-events-none" aria-hidden />
 
       <form
-        className={`card card-base flex-col p-xl w-full max-w-420 relative z-10 ${shake ? 'animate-shake' : ''}`}
+        className={`card card-base flex-col p-lg sm:p-xl w-full max-w-420 relative z-10 ${shake ? 'animate-shake' : ''}`}
         onSubmit={onSubmit}
         style={{ animation: shake ? 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both' : 'none' }}
       >
@@ -56,7 +56,7 @@ export default function LoginPage() {
           }} aria-hidden>
             ARS
           </div>
-          <h1 className="heading-3 whitespace-nowrap">ARS Laptop Repair Service</h1>
+          <h1 className="heading-3 sm:whitespace-nowrap text-balance">ARS Laptop Repair Service</h1>
         </div>
 
         <div className="flex-col gap-sm mb-lg">
