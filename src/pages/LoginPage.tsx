@@ -103,7 +103,7 @@ export default function LoginPage() {
         </Button>
 
         <p className="text-xs text-muted text-center mt-6">
-          Sign in using your Supabase account credentials.
+          Sign in using account credentials.
         </p>
       </form>
 
