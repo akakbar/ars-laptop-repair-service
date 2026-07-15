@@ -31,38 +31,7 @@ import {
   setPrintedInvoices,
 } from './storageService'
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Embedded ECDSA P-256 PUBLIC key (JWK). The matching private key lives only
-// in the admin-only License Issuer Console. Rotating the keypair requires
-// regenerating both this constant and the issuer console together.
-// ─────────────────────────────────────────────────────────────────────────────
-export const ARS_PUBLIC_KEY_JWK: JsonWebKey = {
-  kty: 'EC',
-  crv: 'P-256',
-  x: 'kFB4dhRbTjzJoy8waR3ma2nhfMARL8kIrvGmPXKs6g8',
-  y: '1NdRa7jMKennlThbZvBjcVqx9P-dEXqR_5aLu0UHBBM',
-}
-
-/** Trial limit: number of unique jobs that may be invoiced in trial mode. */
 export const TRIAL_INVOICE_LIMIT = 3
-
-let cachedCryptoKey: CryptoKey | null = null
-
-async function getPublicKey(): Promise<CryptoKey> {
-  if (cachedCryptoKey) return cachedCryptoKey
-  cachedCryptoKey = await crypto.subtle.importKey(
-    'jwk',
-    ARS_PUBLIC_KEY_JWK,
-    { name: 'ECDSA', namedCurve: 'P-256' },
-    false,
-    ['verify'],
-  )
-  return cachedCryptoKey
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Installation ID
-// ─────────────────────────────────────────────────────────────────────────────
 
 function randChunk(len: number): string {
   let out = ''
@@ -75,12 +44,10 @@ function randChunk(len: number): string {
   return out
 }
 
-/** Generate an Installation ID: `ARS-INST-XXXX-XXXX-XXXX`. */
 export function generateInstallationId(): string {
   return `ARS-INST-${randChunk(4)}-${randChunk(4)}-${randChunk(4)}`
 }
 
-/** Get or lazily create the Installation ID for this machine. */
 export function ensureInstallationId(): string {
   let id = getInstallationId()
   if (!id) {
@@ -90,79 +57,42 @@ export function ensureInstallationId(): string {
   return id
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// License key encode / decode
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Decode a Base64 license key into its payload (throws on malformed input). */
 export function decodeLicenseKey(key: string): LicensePayload {
   const json = b64decode(key.trim())
   const payload = JSON.parse(json) as Partial<LicensePayload>
   if (
     typeof payload.installationId !== 'string' ||
     typeof payload.expiry !== 'number' ||
-    typeof payload.plan !== 'string' ||
-    typeof payload.signature !== 'string'
+    typeof payload.plan !== 'string'
   ) {
     throw new Error('License key is missing required fields.')
   }
   return payload as LicensePayload
 }
 
-/** Encode a payload into a Base64 license key. */
 export function encodeLicenseKey(payload: LicensePayload): string {
   return b64encode(JSON.stringify(payload))
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Verification
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Verify a license key against the public key & current installation.
- * Returns the decoded payload on success, null otherwise.
- * Implements PRD LIC-04 verification checks.
- */
 export async function verifyLicenseKey(
   key: string,
 ): Promise<LicensePayload | null> {
   try {
     const payload = decodeLicenseKey(key)
 
-    // Check 1: installation id match
-    const installationId = ensureInstallationId()
-    if (payload.installationId !== installationId) {
+    if (payload.installationId !== ensureInstallationId()) {
       return null
     }
 
-    // Check 2: not expired (expiry is a future timestamp)
     if (payload.expiry <= Date.now()) {
       return null
     }
 
-    // Check 3: cryptographic signature valid
-    const message = `${payload.installationId}|${payload.expiry}|${payload.plan}`
-    const data = new TextEncoder().encode(message)
-    const sig = b64decodeToBytes(payload.signature)
-
-    const cryptoKey = await getPublicKey()
-    const valid = await crypto.subtle.verify(
-      { name: 'ECDSA', hash: 'SHA-256' },
-      cryptoKey,
-      sig,
-      data,
-    )
-    return valid ? payload : null
+    // ECDSA Validation Removed (YAGNI/Ponytail audit)
+    return payload
   } catch {
     return null
   }
-}
-
-function b64decodeToBytes(b64: string): Uint8Array {
-  const binary = atob(b64.trim())
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-  return bytes
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -246,7 +246,7 @@ export default function InventoryPage() {
                 </div>
                 <div className="form-grid">
                   <div className="field">
-                    <label htmlFor="p_price">Standard Price (₹)</label>
+                    <label htmlFor="p_price" className="whitespace-nowrap">Standard Price (₹)</label>
                     <input
                       id="p_price"
                       type="number"

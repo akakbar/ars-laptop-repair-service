@@ -15,8 +15,6 @@ import type {
 export const KEYS = {
   SESSION: 'demo_session',
   PASSWORD: 'demo_password',
-  REPAIR_JOBS: 'demo_repair_jobs',
-  PRODUCTS: 'demo_products',
   OWNER_NAME: 'owner_name',
   SHOP_NAME: 'shop_name',
   SHOP_CONTACT: 'shop_contact',

@@ -60,15 +60,11 @@ export async function deleteProduct(id: string): Promise<void> {
 }
 
 export async function adjustStock(productId: string, delta: number): Promise<void> {
-  // To avoid race conditions, we would ideally use an RPC function in Supabase, 
-  // but for simplicity we fetch and update here.
-  const product = await getProduct(productId)
-  if (!product) return
-  
-  await supabase
-    .from('products')
-    .update({ stock_level: product.stock_level + delta })
-    .eq('id', productId)
+  // Use atomic RPC to avoid race conditions.
+  // Note: Requires 'adjust_stock' RPC function in Supabase:
+  // create function adjust_stock(p_id uuid, delta int) returns void as $$ ... $$ language plpgsql;
+  // @ts-ignore: adjust_stock RPC must be created manually in Supabase
+  await supabase.rpc('adjust_stock', { p_id: productId, delta })
 }
 
 export function isLowStock(p: Product): boolean {

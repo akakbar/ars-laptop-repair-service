@@ -5,26 +5,12 @@ import type {
   PaymentStatus,
 } from '../types'
 import { supabase } from '../lib/supabase'
+import { adjustStock } from './productService'
 
 export async function nextJobId(): Promise<string> {
   const year = new Date().getFullYear()
-  const prefix = `ARS-${year}-%`
-  
-  const { data } = await supabase
-    .from('repair_jobs')
-    .select('job_id')
-    .like('job_id', prefix)
-    .order('job_id', { ascending: false })
-    .limit(1)
-    
-  let maxSeq = 0
-  if (data && data.length > 0) {
-    const m = /^ARS-(\d{4})-(\d+)$/.exec(data[0].job_id)
-    if (m) {
-      maxSeq = Number(m[2])
-    }
-  }
-  return `ARS-${year}-${String(maxSeq + 1).padStart(4, '0')}`
+  const randStr = Math.random().toString(36).substring(2, 6).toUpperCase()
+  return `ARS-${year}-${randStr}`
 }
 
 export function getJobTotal(job: RepairJob): number {
@@ -99,10 +85,7 @@ export async function createJob(input: NewRepairJobInput): Promise<RepairJob> {
       // Update stock levels
       for (const jp of jpData) {
         // Find current stock
-        const { data: prodData } = await supabase.from('products').select('stock_level').eq('id', jp.product_id).single()
-        if (prodData) {
-          await supabase.from('products').update({ stock_level: prodData.stock_level - jp.quantity }).eq('id', jp.product_id)
-        }
+        await adjustStock(jp.product_id, -jp.quantity)
       }
     }
   }
@@ -132,10 +115,7 @@ export async function updateJob(
     
     if (oldParts) {
       for (const jp of oldParts) {
-        const { data: prodData } = await supabase.from('products').select('stock_level').eq('id', jp.product_id).single()
-        if (prodData) {
-          await supabase.from('products').update({ stock_level: prodData.stock_level + jp.quantity }).eq('id', jp.product_id)
-        }
+        await adjustStock(jp.product_id, jp.quantity)
       }
     }
     
@@ -153,10 +133,7 @@ export async function updateJob(
       
       if (newParts) {
         for (const jp of newParts) {
-          const { data: prodData } = await supabase.from('products').select('stock_level').eq('id', jp.product_id).single()
-          if (prodData) {
-            await supabase.from('products').update({ stock_level: prodData.stock_level - jp.quantity }).eq('id', jp.product_id)
-          }
+          await adjustStock(jp.product_id, -jp.quantity)
         }
         const obj: any = updatedJob; obj.job_products = newParts
       }
@@ -177,10 +154,7 @@ export async function deleteJob(id: string): Promise<void> {
   
   if (target) {
     for (const jp of target) {
-      const { data: prodData } = await supabase.from('products').select('stock_level').eq('id', jp.product_id).single()
-      if (prodData) {
-        await supabase.from('products').update({ stock_level: prodData.stock_level + jp.quantity }).eq('id', jp.product_id)
-      }
+      await adjustStock(jp.product_id, jp.quantity)
     }
   }
   

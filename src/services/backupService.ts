@@ -8,9 +8,10 @@ import {
   setLicenseKey,
   setPrintedInvoices,
 } from './storageService'
-import { getAllJobsSorted, createJob, deleteJob } from './repairService'
-import { getAllProducts, createProduct, deleteProduct } from './productService'
+import { getAllJobsSorted, deleteJob } from './repairService'
+import { getAllProducts, deleteProduct } from './productService'
 import { getSettings, setSettings } from './settingsService'
+import { supabase } from '../lib/supabase'
 
 export const APP_NAME = 'ARS Laptop Repair Service'
 export const BACKUP_VERSION = '1.0.0'
@@ -119,37 +120,25 @@ export async function restoreBackup(data: BackupData): Promise<void> {
     await deleteProduct(p.id)
   }
 
-  // Insert restored products
-  for (const p of data.data.products) {
-    await createProduct({
-      name: p.name,
-      standard_price: p.standard_price,
-      stock_level: p.stock_level,
-      min_stock_alert: p.min_stock_alert
-    })
+  // Insert restored products with original IDs
+  if (data.data.products.length > 0) {
+    await supabase.from('products').insert(data.data.products)
   }
 
-  // Insert restored jobs (excluding auto-generated ids so we let Supabase handle it)
-  // For a perfect restore we might need to preserve job_ids, but createJob handles nextJobId
-  // To avoid complexity, we just recreate the jobs sequentially.
-  for (const j of data.data.repair_jobs) {
-    await createJob({
-      client_name: j.client_name,
-      mobile_number: j.mobile_number,
-      address: j.address,
-      device_type: j.device_type,
-      device_brand: j.device_brand,
-      device_model: j.device_model,
-      serial_number: j.serial_number,
-      repair_issue: j.repair_issue,
-      repair_notes: j.repair_notes,
-      status: j.status,
-      repair_charge: j.repair_charge,
-      payment_status: j.payment_status,
-      advance_paid: j.advance_paid,
-      customCreatedAt: j.created_at,
-      job_products: j.job_products
-    })
+  // Insert restored jobs with original IDs
+  const jobsToInsert = data.data.repair_jobs.map(j => {
+    const { job_products, ...jobFields } = j
+    return jobFields
+  })
+  
+  if (jobsToInsert.length > 0) {
+    await supabase.from('repair_jobs').insert(jobsToInsert)
+  }
+
+  // Insert job products
+  const jobProductsToInsert = data.data.repair_jobs.flatMap(j => j.job_products || [])
+  if (jobProductsToInsert.length > 0) {
+    await supabase.from('job_products').insert(jobProductsToInsert)
   }
 
   await setSettings(data.data.settings)
