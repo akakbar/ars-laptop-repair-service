@@ -14,7 +14,7 @@ import WhatsAppIcon from '../components/icons/WhatsAppIcon'
 import type { ClientAggregate, RepairJob } from '../types'
 import { getAllJobsSorted, getJobTotal } from '../services/repairService'
 import { getSettings } from '../services/storageService'
-import { formatINR } from '../services/whatsappService'
+import { formatINR, normalizePhone } from '../services/whatsappService'
 import WhatsAppTemplates from '../components/WhatsAppTemplates'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -23,7 +23,8 @@ import { Input } from '../components/ui/Input'
 function aggregate(jobs: RepairJob[]): ClientAggregate[] {
   const map = new Map<string, ClientAggregate>()
   for (const job of jobs) {
-    const key = `${job.client_name.toLowerCase().trim()}_${job.mobile_number.trim()}`
+    const phoneKey = normalizePhone(job.mobile_number) || job.mobile_number.trim()
+    const key = `${job.client_name.toLowerCase().trim()}_${phoneKey}`
     const existing = map.get(key)
     if (existing) {
       existing.jobs.push(job)

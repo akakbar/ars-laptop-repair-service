@@ -19,6 +19,7 @@ import {
   deactivateLicense,
   getLicenseState,
 } from '../services/licenseService'
+import { getDeactivationCode } from '../services/storageService'
 import { Button } from './ui/Button'
 import { Badge } from './ui/Badge'
 import { Card } from './ui/Card'
@@ -56,7 +57,12 @@ export default function LicenseActivation() {
   const [deactivationCode, setDeactivationCode] = useState<string | null>(null)
   const [confirmDeactivate, setConfirmDeactivate] = useState(false)
 
-  const refresh = () => getLicenseState().then(setState)
+  const refresh = () => {
+    getLicenseState().then((s) => {
+      setState(s)
+      setDeactivationCode(s.status === 'revoked' ? getDeactivationCode() : null)
+    })
+  }
   useEffect(() => {
     refresh()
   }, [])
@@ -79,6 +85,7 @@ export default function LicenseActivation() {
     if (res.ok) {
       toast.success('License activated! 🎉')
       setKeyInput('')
+      setDeactivationCode(null)
       refresh()
     } else {
       toast.error(res.error ?? 'Activation failed.')
@@ -116,7 +123,7 @@ export default function LicenseActivation() {
                 color={
                   state.status === 'revoked'
                     ? 'var(--color-accent-pink)'
-                    : 'var(--color-semantic-warning-icon)'
+                    : 'var(--color-semantic-warning-text)'
                 }
                 size={28}
               />

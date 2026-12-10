@@ -38,6 +38,7 @@ import {
   formatINR,
 } from '../services/whatsappService'
 import { ensureInstallationId } from '../services/licenseService'
+import { updateCurrentPassword } from '../services/authService'
 import LicenseActivation from '../components/LicenseActivation'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -152,21 +153,17 @@ export default function SettingsPage() {
   }
 
   // ── Password change ───────────────────────────────────────────────────────
-  const onPasswordSave = (e: FormEvent) => {
+  const onPasswordSave = async (e: FormEvent) => {
     e.preventDefault()
-    if (pw.current !== getPassword()) {
-      toast.error('Current password is incorrect.')
-      return
-    }
-    if (pw.next.length < 4) {
-      toast.error('New password must be at least 4 characters.')
-      return
-    }
     if (pw.next !== pw.confirm) {
       toast.error('New passwords do not match.')
       return
     }
-    setSettings({ ...getSettings(), demo_password: pw.next })
+    const res = await updateCurrentPassword(pw.current, pw.next)
+    if (!res.ok) {
+      toast.error(res.error ?? 'Could not update password.')
+      return
+    }
     toast.success('Password changed.')
     setPw({ current: '', next: '', confirm: '' })
     setTimeout(() => window.location.reload(), 500)

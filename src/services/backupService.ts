@@ -5,20 +5,25 @@
 
 import type { BackupData, BackupValidationResult } from '../types'
 import {
+  getAccounts,
   getInstallationId,
   getJobs,
   getLicenseKey,
+  getPassword,
   getPrintedInvoices,
   getProducts,
   getSettings,
+  setAccounts,
+  setDeactivationCode,
   setInstallationId,
   setLastBackupTime,
+  setLicenseRevoked,
   setProducts,
   setSettings,
   setJobs,
   setLicenseKey,
   setPrintedInvoices,
-} from './storageService'
+} from './storageService.ts'
 
 export const APP_NAME = 'ARS Computer Repair Service'
 export const BACKUP_VERSION = '1.0.0'
@@ -35,12 +40,13 @@ export function buildBackup(): BackupData {
     data: {
       repair_jobs: getJobs(),
       products: getProducts(),
-      settings: getSettings(),
+      settings: { ...getSettings(), demo_password: '' },
       license: {
         installation_id: getInstallationId() ?? '',
         license_key: getLicenseKey(),
         printed_invoices: getPrintedInvoices(),
       },
+      accounts: getAccounts(),
     },
   }
 }
@@ -99,6 +105,12 @@ export function validateBackup(json: unknown): BackupValidationResult {
   if (!Array.isArray(data.products)) {
     return { valid: false, error: '"data.products" must be an array.' }
   }
+  if (!data.settings || typeof data.settings !== 'object') {
+    return { valid: false, error: 'Missing or invalid "data.settings" object.' }
+  }
+  if (!data.license || typeof data.license !== 'object') {
+    return { valid: false, error: 'Missing or invalid "data.license" object.' }
+  }
   return { valid: true, data: obj as BackupData }
 }
 
@@ -128,11 +140,19 @@ export function readBackupFile(file: File): Promise<BackupValidationResult> {
 export function restoreBackup(data: BackupData): void {
   setJobs(data.data.repair_jobs)
   setProducts(data.data.products)
-  setSettings(data.data.settings)
+  setSettings({
+    ...data.data.settings,
+    demo_password: data.data.settings.demo_password || getPassword(),
+  })
   if (data.data.license.installation_id) {
     setInstallationId(data.data.license.installation_id)
   }
   setLicenseKey(data.data.license.license_key ?? null)
+  setLicenseRevoked(false)
+  setDeactivationCode(null)
   setPrintedInvoices(data.data.license.printed_invoices ?? [])
+  if (Array.isArray(data.data.accounts)) {
+    setAccounts(data.data.accounts)
+  }
   setLastBackupTime(new Date().toISOString())
 }

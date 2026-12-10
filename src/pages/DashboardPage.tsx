@@ -9,6 +9,7 @@ import {
   Clock,
   CheckCircle2,
   IndianRupee,
+  Package,
   Wrench,
 } from 'lucide-react'
 import KPICard from '../components/KPICard'
@@ -96,12 +97,12 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-lg items-start">
+      <div className="grid grid-cols-2 gap-lg">
         <RevenueChart jobs={jobs} />
         <StockAlerts products={products} />
       </div>
 
-      <div className="grid grid-cols-2 gap-lg items-start">
+      <div className="grid grid-cols-2 gap-lg">
         <ActivityTimeline jobs={jobs} />
         <Card variant="base">
           <h3 className="heading-5 mb-4">Quick Stats</h3>
@@ -112,12 +113,14 @@ export default function DashboardPage() {
               value={String(jobs.length)}
             />
             <StatRow
+              icon={<IndianRupee size={16} />}
               label="Total Revenue"
               value={formatINR(
                 jobs.reduce((s, j) => s + getJobTotal(j), 0),
               )}
             />
             <StatRow
+              icon={<Package size={16} />}
               label="Inventory Items"
               value={String(products.length)}
             />

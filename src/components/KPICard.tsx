@@ -30,7 +30,7 @@ export default function KPICard({
 
   return (
     <Card variant="base" className="flex-col gap-xs">
-      <div className="flex justify-between items-center mb-2">
+      <div className="flex justify-between items-start gap-xs mb-2" style={{ minHeight: '2.6em' }}>
         <div className="text-body-sm-medium text-muted">{label}</div>
         <Icon size={20} className={variantColors[variant]} />
       </div>

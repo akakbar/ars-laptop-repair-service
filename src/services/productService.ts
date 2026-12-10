@@ -8,7 +8,7 @@ import {
   getProducts,
   makeInternalId,
   setProducts,
-} from './storageService'
+} from './storageService.ts'
 
 export type ProductInput = Omit<Product, 'id' | 'created_at'>
 
@@ -53,15 +53,6 @@ export function deleteProduct(id: string): void {
   setProducts(getProducts().filter((p) => p.id !== id))
 }
 
-/** Adjust stock level (used internally by repairService stock sync). */
-export function adjustStock(productId: string, delta: number): void {
-  const products = getProducts()
-  const idx = products.findIndex((p) => p.id === productId)
-  if (idx === -1) return
-  products[idx].stock_level = products[idx].stock_level + delta
-  setProducts(products)
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Filtering helpers (PRD INV-03 / INV-04)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -72,14 +63,4 @@ export function isLowStock(p: Product): boolean {
 
 export function isHealthyStock(p: Product): boolean {
   return p.stock_level > p.min_stock_alert
-}
-
-/** Products at or below their alert threshold. */
-export function getLowStockProducts(): Product[] {
-  return getProducts().filter(isLowStock)
-}
-
-/** Products above their alert threshold. */
-export function getHealthyStockProducts(): Product[] {
-  return getProducts().filter(isHealthyStock)
 }

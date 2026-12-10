@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import type { Product } from '../types'
+import { isHealthyStock, isLowStock } from '../services/productService'
 import { Card } from './ui/Card'
 import { Badge } from './ui/Badge'
 
@@ -13,12 +14,9 @@ interface StockAlertsProps {
 }
 
 export default function StockAlerts({ products }: StockAlertsProps) {
-  const lowStock = useMemo(
-    () => products.filter((p) => p.stock_level <= p.min_stock_alert),
-    [products],
-  )
+  const lowStock = useMemo(() => products.filter(isLowStock), [products])
   const healthyStock = useMemo(
-    () => products.filter((p) => p.stock_level > p.min_stock_alert),
+    () => products.filter(isHealthyStock),
     [products],
   )
 

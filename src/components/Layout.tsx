@@ -17,6 +17,7 @@ import {
   Search,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import BrandLogo from './icons/BrandLogo'
 import { Input } from './ui/Input'
 
 const NAV = [
@@ -84,9 +85,7 @@ export default function Layout() {
     <div className="app-shell">
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar__brand">
-          <div className="sidebar__brand-mark" aria-hidden>
-            ARS
-          </div>
+          <BrandLogo size={36} />
           <div className="sidebar__brand-text">
             <strong>ARS Repair</strong>
             <span>Service Manager</span>
@@ -139,7 +138,7 @@ export default function Layout() {
           >
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <h1 className="topbar__title">{title}</h1>
+          <div className="topbar__title">{title}</div>
           <form
             onSubmit={onSubmitSearch}
             className="topbar__search flex items-center gap-2"

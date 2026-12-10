@@ -121,6 +121,21 @@ export interface ClientAggregate {
 // Settings & theming
 // ─────────────────────────────────────────────────────────────────────────────
 
+export interface LocalAccount {
+  id: string;
+  username: string;
+  email: string;
+  passwordHash: string;
+  salt: string;
+  createdAt: string;
+}
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  email: string;
+}
+
 export interface ShopSettings {
   owner_name: string;
   shop_name: string;
@@ -161,6 +176,7 @@ export interface BackupData {
       license_key: string | null;
       printed_invoices: string[];
     };
+    accounts?: LocalAccount[];
   };
 }
 

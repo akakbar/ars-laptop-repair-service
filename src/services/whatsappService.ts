@@ -4,7 +4,7 @@
  */
 
 import type { RepairJob } from '../types'
-import { getJobBalance, getJobTotal } from './repairService'
+import { getJobBalance, getJobTotal } from './repairService.ts'
 
 /** WhatsApp country code default for the IN market (PRD §3). */
 export const ADMIN_WHATSAPP_NUMBER = '917020393676'

@@ -34,6 +34,15 @@ export default function InvoicePage() {
     )
   }, [id])
 
+  const job = id ? getJob(id) : undefined
+
+  useEffect(() => {
+    if (state.ready && !job) {
+      toast.error('Job not found.')
+      navigate('/repairs', { replace: true })
+    }
+  }, [state.ready, job, navigate])
+
   if (!state.ready || !state.license) {
     return (
       <div className="page-loader">
@@ -42,12 +51,7 @@ export default function InvoicePage() {
     )
   }
 
-  const job = id ? getJob(id) : undefined
-  if (!job) {
-    toast.error('Job not found.')
-    navigate('/repairs')
-    return null
-  }
+  if (!job) return null
 
   const settings = getSettings()
   const printable = canPrintInvoice(state.license.status, job.job_id)
@@ -73,11 +77,15 @@ export default function InvoicePage() {
             Trial mode allows {state.license.trialLimit} printed invoices.
             Activate a license in Settings for unlimited printing.
           </p>
-          <a className="btn btn-primary mt-6" href="#/settings">
-            Go to Settings
-          </a>
+          <div className="flex gap-sm mt-6 flex-wrap justify-center">
+            <a className="btn btn-ghost" href="#/repairs">
+              Back to Repairs
+            </a>
+            <a className="btn btn-primary" href="#/settings">
+              Go to Settings
+            </a>
+          </div>
         </Card>
-        <InvoicePrintTemplate job={job} settings={settings} />
       </div>
     )
   }

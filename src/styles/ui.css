@@ -16,10 +16,10 @@
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.72;
   cursor: not-allowed;
   background: var(--color-hairline) !important;
-  color: var(--color-stone) !important;
+  color: var(--color-slate) !important;
   border-color: transparent !important;
 }
 
@@ -92,6 +92,22 @@
   filter: brightness(0.95);
 }
 
+.btn-field {
+  height: 44px;
+  padding: 0 16px;
+  gap: 8px;
+  border-radius: var(--rounded-md);
+  border: 1px solid var(--color-hairline-strong);
+  background: var(--color-surface-soft);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.btn-field:hover:not(:disabled) {
+  border-color: var(--color-brand-green);
+  background: var(--color-surface);
+}
+
 /* Cards */
 .card {
   background: var(--color-canvas);
@@ -129,13 +145,18 @@
 }
 
 .card-pricing {
-  padding: var(--spacing-xxl);
+  padding: var(--spacing-xl);
 }
 
 .card-pricing-featured {
   background: var(--color-surface-feature);
-  padding: var(--spacing-xxl);
+  padding: var(--spacing-xl);
   border: 2px solid var(--color-brand-green);
+}
+
+.card-pricing .btn,
+.card-pricing-featured .btn {
+  padding: 10px 14px;
 }
 
 /* Inputs & Selects */

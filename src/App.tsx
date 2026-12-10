@@ -2,9 +2,9 @@
  * App — root router. All authenticated pages are lazy-loaded (PRD §8).
  */
 
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Toaster } from 'react-hot-toast'
+import toast, { Toaster } from 'react-hot-toast'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 
@@ -26,6 +26,19 @@ function PageLoader() {
 }
 
 export default function App() {
+  useEffect(() => {
+    let lastShown = 0
+    const onStorageError = () => {
+      const now = Date.now()
+      if (now - lastShown > 3000) {
+        lastShown = now
+        toast.error('Storage is full. Export a backup and clear old records.')
+      }
+    }
+    window.addEventListener('ars:storage-error', onStorageError)
+    return () => window.removeEventListener('ars:storage-error', onStorageError)
+  }, [])
+
   return (
     <>
       <Toaster
@@ -34,8 +47,8 @@ export default function App() {
           className: 'toaster',
           style: {
             background: 'var(--color-surface)',
-            color: 'var(--color-text)',
-            border: '1px solid var(--color-border)',
+            color: 'var(--color-ink)',
+            border: '1px solid var(--color-hairline)',
             borderRadius: '10px',
             fontSize: '14px',
           },
@@ -45,6 +58,7 @@ export default function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<LoginPage initialMode="register" />} />
             <Route
               element={
                 <ProtectedRoute>

@@ -5,6 +5,8 @@
  */
 
 import type {
+  AuthUser,
+  LocalAccount,
   Product,
   RepairJob,
   ShopSettings,
@@ -31,6 +33,9 @@ export const KEYS = {
   DEACTIVATION_CODE: 'ars_deactivation_code',
   THEME: 'ars_theme',
   LAST_BACKUP_TIME: 'last_backup_time',
+  ACCOUNTS: 'ars_accounts',
+  CURRENT_USER: 'ars_current_user',
+  JOB_SEQ: 'ars_job_seq',
 } as const
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -60,12 +65,20 @@ export function getRaw(key: string): string | null {
   }
 }
 
-/** Write a raw string value. Silently no-ops on quota/availability errors. */
-export function setRaw(key: string, value: string): void {
+function notifyStorageError(): void {
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('ars:storage-error'))
+  }
+}
+
+/** Write a raw string value. Returns false and notifies on quota/write error. */
+export function setRaw(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value)
+    return true
   } catch {
-    /* storage full / unavailable — fail soft */
+    notifyStorageError()
+    return false
   }
 }
 
@@ -92,12 +105,14 @@ export function getJSON<T>(key: string, fallback: T): T {
   }
 }
 
-/** JSON-stringify & write. */
-export function setJSON(key: string, value: unknown): void {
+/** JSON-stringify & write. Returns false and notifies on quota/write error. */
+export function setJSON(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    /* fail soft */
+    notifyStorageError()
+    return false
   }
 }
 
@@ -111,6 +126,22 @@ export function getSession(): boolean {
 }
 export function setSession(active: boolean): void {
   setRaw(KEYS.SESSION, active ? 'true' : 'false')
+}
+
+// Offline accounts
+export function getAccounts(): LocalAccount[] {
+  const list = getJSON<LocalAccount[]>(KEYS.ACCOUNTS, [])
+  return Array.isArray(list) ? list : []
+}
+export function setAccounts(accounts: LocalAccount[]): void {
+  setJSON(KEYS.ACCOUNTS, accounts)
+}
+export function getCurrentUser(): AuthUser | null {
+  return getJSON<AuthUser | null>(KEYS.CURRENT_USER, null)
+}
+export function setCurrentUser(user: AuthUser | null): void {
+  if (user === null) removeRaw(KEYS.CURRENT_USER)
+  else setJSON(KEYS.CURRENT_USER, user)
 }
 
 // Password
@@ -207,6 +238,15 @@ export function getInstallationId(): string | null {
 }
 export function setInstallationId(id: string): void {
   setRaw(KEYS.INSTALLATION_ID, id)
+}
+
+// Job sequence high-water mark per year
+export function getJobSeqMap(): Record<string, number> {
+  const map = getJSON<Record<string, number>>(KEYS.JOB_SEQ, {})
+  return map && typeof map === 'object' ? map : {}
+}
+export function setJobSeqMap(map: Record<string, number>): boolean {
+  return setJSON(KEYS.JOB_SEQ, map)
 }
 
 // Backup timestamp

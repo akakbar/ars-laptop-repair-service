@@ -29,7 +29,7 @@ import {
   setLicenseRevoked,
   setDeactivationCode,
   setPrintedInvoices,
-} from './storageService'
+} from './storageService.ts'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Embedded ECDSA P-256 PUBLIC key (JWK). The matching private key lives only
@@ -109,35 +109,26 @@ export function decodeLicenseKey(key: string): LicensePayload {
   return payload as LicensePayload
 }
 
-/** Encode a payload into a Base64 license key. */
-export function encodeLicenseKey(payload: LicensePayload): string {
-  return b64encode(JSON.stringify(payload))
-}
+type VerifyOutcome =
+  | { status: 'valid'; payload: LicensePayload }
+  | { status: 'unavailable' | 'invalid' }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Verification
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Verify a license key against the public key & current installation.
- * Returns the decoded payload on success, null otherwise.
- * Implements PRD LIC-04 verification checks.
- */
-export async function verifyLicenseKey(
-  key: string,
-): Promise<LicensePayload | null> {
+async function verifyLicenseDetailed(key: string): Promise<VerifyOutcome> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    return { status: 'unavailable' }
+  }
   try {
     const payload = decodeLicenseKey(key)
 
     // Check 1: installation id match
     const installationId = ensureInstallationId()
     if (payload.installationId !== installationId) {
-      return null
+      return { status: 'invalid' }
     }
 
     // Check 2: not expired (expiry is a future timestamp)
     if (payload.expiry <= Date.now()) {
-      return null
+      return { status: 'invalid' }
     }
 
     // Check 3: cryptographic signature valid
@@ -152,10 +143,22 @@ export async function verifyLicenseKey(
       sig,
       data,
     )
-    return valid ? payload : null
+    return valid ? { status: 'valid', payload } : { status: 'invalid' }
   } catch {
-    return null
+    return { status: 'invalid' }
   }
+}
+
+/**
+ * Verify a license key against the public key & current installation.
+ * Returns the decoded payload on success, null otherwise.
+ * Implements PRD LIC-04 verification checks.
+ */
+export async function verifyLicenseKey(
+  key: string,
+): Promise<LicensePayload | null> {
+  const res = await verifyLicenseDetailed(key)
+  return res.status === 'valid' ? res.payload : null
 }
 
 function b64decodeToBytes(b64: string): Uint8Array {
@@ -200,18 +203,21 @@ export async function getLicenseState(): Promise<LicenseState> {
   // Saved key present & valid → licensed
   const savedKey = getLicenseKey()
   if (savedKey) {
-    const payload = await verifyLicenseKey(savedKey)
-    if (payload) {
+    const res = await verifyLicenseDetailed(savedKey)
+    if (res.status === 'valid') {
       return {
         status: 'licensed',
-        payload,
+        payload: res.payload,
         installationId,
         printedCount,
         trialLimit: TRIAL_INVOICE_LIMIT,
       }
     }
-    // Invalid / tampered / expired key → clear it & fall through (PRD REL-04)
-    setLicenseKey(null)
+    // Only clear key if verification actually ran and rejected it; never wipe on
+    // insecure HTTP LAN origins where crypto.subtle is unavailable.
+    if (res.status === 'invalid') {
+      setLicenseKey(null)
+    }
   }
 
   // Trial exhausted?
@@ -249,8 +255,14 @@ export async function activateLicense(
         'This machine is locked. Contact the administrator to re-issue a license.',
     }
   }
-  const payload = await verifyLicenseKey(key)
-  if (!payload) {
+  const res = await verifyLicenseDetailed(key)
+  if (res.status === 'unavailable') {
+    return {
+      ok: false,
+      error: 'HTTPS or localhost is required to verify a license key.',
+    }
+  }
+  if (res.status !== 'valid') {
     return {
       ok: false,
       error:
@@ -258,9 +270,10 @@ export async function activateLicense(
     }
   }
   setLicenseKey(key.trim())
-  // Activating a fresh key un-revokes the machine (admin re-issue flow).
+  // Activating a fresh key un-revokes the machine & clears old deactivation code.
   setLicenseRevoked(false)
-  return { ok: true, payload }
+  setDeactivationCode(null)
+  return { ok: true, payload: res.payload }
 }
 
 /**
@@ -285,18 +298,6 @@ export function deactivateLicense(): string | null {
   setLicenseKey(null)
   setLicenseRevoked(true)
   return code
-}
-
-/** Decode an `ARS-DEACT-...` code into its payload (admin-side; also used
- *  here only for completeness — verification of the old signature happens in
- *  the issuer console). */
-export function decodeDeactivationCode(code: string): DeactivationPayload {
-  const raw = code.trim()
-  if (!raw.startsWith('ARS-DEACT-')) {
-    throw new Error('Not a deactivation code.')
-  }
-  const json = b64decode(raw.slice('ARS-DEACT-'.length))
-  return JSON.parse(json) as DeactivationPayload
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

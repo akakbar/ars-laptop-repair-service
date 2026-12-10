@@ -18,8 +18,6 @@ import { getTheme, setTheme as persistTheme } from '../services/storageService'
 
 interface ThemeContextValue {
   theme: ThemeName
-  /** The concrete theme currently applied (auto-system resolved). */
-  resolvedTheme: 'elite-light' | 'premium-dark'
   setTheme: (t: ThemeName) => void
 }
 
@@ -71,7 +69,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, resolvedTheme: resolveTheme(theme), setTheme }),
+    () => ({ theme, setTheme }),
     [theme, setTheme],
   )
 

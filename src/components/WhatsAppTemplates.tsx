@@ -72,8 +72,8 @@ export default function WhatsAppTemplates({
             className="text-sm"
             style={{
               whiteSpace: 'pre-wrap',
-              background: 'var(--color-surface-2)',
-              border: '1px solid var(--color-border)',
+              background: 'var(--color-surface-soft)',
+              border: '1px solid var(--color-hairline)',
               borderRadius: 10,
               padding: 14,
               fontFamily: 'inherit',

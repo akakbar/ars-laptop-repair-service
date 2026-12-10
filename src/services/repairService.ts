@@ -12,11 +12,13 @@ import type {
 } from '../types'
 import {
   getJobs,
+  getJobSeqMap,
   getProducts,
   makeInternalId,
   setJobs,
+  setJobSeqMap,
   setProducts,
-} from './storageService'
+} from './storageService.ts'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ID generation
@@ -26,10 +28,10 @@ import {
  * Display job ID: `ARS-{YEAR}-{NNNN}` — sequential within a calendar year,
  * year-rollover safe (sequence resets for a new year; PRD REP-08 / §7.1).
  */
-export function nextJobId(): string {
+export function nextJobId(year = new Date().getFullYear()): string {
   const jobs = getJobs()
-  const year = new Date().getFullYear()
-  let maxSeq = 0
+  const seqMap = getJobSeqMap()
+  let maxSeq = seqMap[String(year)] ?? 0
   for (const job of jobs) {
     const m = /^ARS-(\d{4})-(\d+)$/.exec(job.job_id)
     if (m && Number(m[1]) === year) {
@@ -98,9 +100,12 @@ export type NewRepairJobInput = Omit<
 /** Create a job: generates ids, applies stock deduction atomically. */
 export function createJob(input: NewRepairJobInput): RepairJob {
   const now = input.customCreatedAt ?? new Date().toISOString()
+  const year = new Date(now).getFullYear()
+  const jobId = nextJobId(year)
+  const seqNum = Number(jobId.split('-')[2]) || 1
   const job: RepairJob = {
     id: makeInternalId(),
-    job_id: nextJobId(),
+    job_id: jobId,
     client_name: input.client_name,
     mobile_number: input.mobile_number,
     address: input.address,
@@ -133,6 +138,8 @@ export function createJob(input: NewRepairJobInput): RepairJob {
   const jobs = getJobs()
   jobs.push(job)
   setJobs(jobs)
+  const seqMap = getJobSeqMap()
+  setJobSeqMap({ ...seqMap, [String(year)]: Math.max(seqMap[String(year)] ?? 0, seqNum) })
   return job
 }
 
@@ -142,31 +149,37 @@ export function createJob(input: NewRepairJobInput): RepairJob {
  */
 export function updateJob(
   id: string,
-  patch: Partial<Omit<RepairJob, 'id' | 'job_id' | 'created_at'>>,
+  patch: Partial<Omit<RepairJob, 'id' | 'job_id' | 'created_at'>> & {
+    customCreatedAt?: string
+  },
 ): RepairJob | null {
   const jobs = getJobs()
   const idx = jobs.findIndex((j) => j.id === id)
   if (idx === -1) return null
   const old = jobs[idx]
 
+  const { customCreatedAt, ...rest } = patch
+  let nextPatch = rest
+
   // Reconcile stock only if parts changed.
-  const partsChanging = patch.job_products !== undefined
+  const partsChanging = nextPatch.job_products !== undefined
   if (partsChanging) {
     const products = getProducts()
     restoreParts(products, old.job_products)
-    const newParts = (patch.job_products ?? []).map((jp) => ({
+    const newParts = (nextPatch.job_products ?? []).map((jp) => ({
       ...jp,
       id: jp.id || makeInternalId('jp-'),
       job_id: old.id,
     }))
     deductParts(products, newParts)
-    patch = { ...patch, job_products: newParts }
+    nextPatch = { ...nextPatch, job_products: newParts }
     setProducts(products)
   }
 
   const updated: RepairJob = {
     ...old,
-    ...patch,
+    ...nextPatch,
+    created_at: customCreatedAt ?? old.created_at,
     updated_at: new Date().toISOString(),
   }
   jobs[idx] = updated
@@ -190,11 +203,6 @@ export function deleteJob(id: string): void {
 /** Get a single job by id. */
 export function getJob(id: string): RepairJob | undefined {
   return getJobs().find((j) => j.id === id)
-}
-
-/** Get a single job by its display job_id. */
-export function getJobByDisplayId(displayId: string): RepairJob | undefined {
-  return getJobs().find((j) => j.job_id === displayId)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

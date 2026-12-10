@@ -3,13 +3,15 @@
  * live ledger summary and a ProductPicker. PRD §6.3.2.
  */
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   User,
   Laptop,
   Stethoscope,
   Calculator,
+  Calendar,
+  RotateCcw,
   Save,
   ArrowLeft,
 } from 'lucide-react'
@@ -55,6 +57,30 @@ interface FormState {
   job_products: JobProduct[]
 }
 
+function toLocalDateInput(d = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function localDateToISO(ymd: string): string {
+  const [y, m, day] = ymd.split('-').map(Number)
+  if (!y || !m || !day) return new Date().toISOString()
+  const now = new Date()
+  return new Date(y, m - 1, day, now.getHours(), now.getMinutes(), now.getSeconds()).toISOString()
+}
+
+function formatReadableDate(ymd: string): string {
+  const [y, m, day] = ymd.split('-').map(Number)
+  if (!y || !m || !day) return ymd
+  return new Date(y, m - 1, day).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
 const EMPTY: FormState = {
   client_name: '',
   mobile_number: '',
@@ -71,7 +97,7 @@ const EMPTY: FormState = {
   repair_charge: 0,
   advance_paid: 0,
   customDateOn: false,
-  customDate: new Date().toISOString().slice(0, 10),
+  customDate: toLocalDateInput(),
   job_products: [],
 }
 
@@ -84,6 +110,7 @@ export default function RepairFormPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus>('trial')
   const [licenseChecked, setLicenseChecked] = useState(false)
+  const dateInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     getLicenseState().then((s) => {
@@ -92,9 +119,13 @@ export default function RepairFormPage() {
     })
   }, [])
 
-  // Load existing job in edit mode.
+  // Load existing job in edit mode (or reset when navigating back to /new).
   useEffect(() => {
-    if (!id) return
+    if (!id) {
+      setForm({ ...EMPTY, customDate: toLocalDateInput() })
+      setErrors({})
+      return
+    }
     const job = getJob(id)
     if (!job) {
       toast.error('Job not found.')
@@ -119,7 +150,7 @@ export default function RepairFormPage() {
       repair_charge: job.repair_charge,
       advance_paid: job.advance_paid,
       customDateOn: false,
-      customDate: new Date(job.created_at).toISOString().slice(0, 10),
+      customDate: toLocalDateInput(new Date(job.created_at)),
       job_products: job.job_products,
     })
   }, [id, navigate])
@@ -146,6 +177,8 @@ export default function RepairFormPage() {
     if (!form.repair_issue.trim()) e.repair_issue = 'Repair issue is required.'
     if (form.device_option === 'Custom' && !form.device_type.trim())
       e.device_type = 'Specify a custom device type.'
+    if (form.customDateOn && !form.customDate)
+      e.customDate = 'Select a valid intake date.'
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -184,7 +217,7 @@ export default function RepairFormPage() {
       advance_paid: Number(form.advance_paid) || 0,
       job_products: form.job_products,
       customCreatedAt: form.customDateOn
-        ? new Date(form.customDate).toISOString()
+        ? localDateToISO(form.customDate)
         : undefined,
     }
 
@@ -467,22 +500,66 @@ export default function RepairFormPage() {
             </select>
           </div>
           <div className="field field--full">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.customDateOn}
-                onChange={(e) => set('customDateOn', e.target.checked)}
-              />
-              Use a custom intake date
+            <label htmlFor="intake_date" className="text-body-sm font-medium text-ink">
+              Intake Date
             </label>
-            {form.customDateOn && (
-              <Input
-                type="date"
-                className="mt-2"
-                fullWidth
-                value={form.customDate}
-                onChange={(e) => set('customDate', e.target.value)}
-              />
+            <div className="flex items-center gap-sm flex-wrap">
+              {!form.customDateOn ? (
+                <>
+                  <div
+                    className="input flex items-center gap-sm flex-1"
+                    style={{ minWidth: 200 }}
+                  >
+                    <Calendar size={16} className="text-steel" />
+                    <span className="text-ink">
+                      {formatReadableDate(isEdit ? form.customDate : toLocalDateInput())}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-field focus-ring"
+                    onClick={() => {
+                      set('customDateOn', true)
+                      setTimeout(() => {
+                        dateInputRef.current?.focus()
+                        dateInputRef.current?.showPicker?.()
+                      }, 0)
+                    }}
+                  >
+                    <Calendar size={15} /> Custom Date
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Input
+                    ref={dateInputRef}
+                    id="intake_date"
+                    type="date"
+                    className="flex-1"
+                    style={{ minWidth: 200 }}
+                    value={form.customDate}
+                    onChange={(e) => set('customDate', e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-field focus-ring"
+                    onClick={() => {
+                      set('customDateOn', false)
+                      set('customDate', toLocalDateInput())
+                    }}
+                  >
+                    <RotateCcw size={15} /> Use Today
+                  </button>
+                </>
+              )}
+            </div>
+            <span className="text-xs text-steel">
+              {form.customDateOn
+                ? 'Choose any past (back date) or upcoming intake date.'
+                : 'Defaults to today’s date. Click Custom Date to choose a past or upcoming date.'}
+            </span>
+            {errors.customDate && (
+              <span className="field-error">{errors.customDate}</span>
             )}
           </div>
         </div>

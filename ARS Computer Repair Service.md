@@ -1,7 +1,7 @@
 # ARS Computer Repair Service — Production Requirement Document (PRD)
 
-**Version:** 1.0.0  
-**Date:** 22 July 2026  
+**Version:** 1.1.0  
+**Date:** 11 December 2026  
 **Author:** Akai  
 **Status:** Production  
 
@@ -61,9 +61,9 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | Icons | Lucide React | 0.460.x |
 | Notifications | React Hot Toast | 2.4.x |
 | Styling | Custom Vanilla CSS | — |
-| Deployment | Cloudflare Pages (Wrangler) | 4.110.x |
+| Deployment | Static Hosting (Cloudflare Pages / Static SPA) | — |
 | Storage | Browser localStorage | Web API |
-| Cryptography | Web Crypto API (ECDSA P-256) | Web API |
+| Cryptography | Web Crypto API (SHA-256 & ECDSA P-256) | Web API |
 
 ### 5.1 No Backend Dependencies
 - No server-side API, no database, no authentication server.
@@ -78,15 +78,16 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 
 | ID | Requirement |
 |---|---|
-| AUTH-01 | The application uses a local password-based authentication system. |
-| AUTH-02 | Session state is persisted to `localStorage` key `demo_session` (value: `"true"` / `"false"`). |
-| AUTH-03 | The default password is `password`. Users can change it in Settings. |
-| AUTH-04 | Failed login triggers a shake animation on the login form (CSS `shake` keyframes, 0.4s cubic-bezier). |
-| AUTH-05 | If already authenticated, navigating to `/login` redirects to `/` (Dashboard). |
+| AUTH-01 | Supports offline multi-account registration and login via **username, email, or both** (`authService.ts`), with a legacy single-password fallback (`admin` / `password`) when no accounts are registered yet (`ars_accounts` is empty). |
+| AUTH-02 | Registered passwords are salted per account (`12`-byte random salt) and hashed with Web Crypto `SHA-256` (with Unicode-safe Base64 fallback on non-HTTPS LAN origins where `crypto.subtle` is unavailable). |
+| AUTH-03 | Session state is persisted to `localStorage` keys `demo_session` (`"true"` / `"false"`) and `ars_current_user` (`AuthUser` JSON). |
+| AUTH-04 | Failed login or registration displays an inline `field-error` alert (`role="alert"`), highlights the input border, pops a toast, and triggers a 0.4s CSS `shake` animation. |
+| AUTH-05 | If already authenticated, navigating to `/login` or `/register` redirects to `/` (Dashboard). |
 | AUTH-06 | All authenticated routes are wrapped in a `ProtectedRoute` guard that redirects unauthenticated users to `/login`. |
-| AUTH-07 | Login includes a simulated 300ms UX delay before resolving. |
-| AUTH-08 | Multi-tab session sync: `storage` event listener updates auth state when another tab logs in/out. |
-| AUTH-09 | Logout clears the session flag and redirects to `/login`. |
+| AUTH-07 | Login and registration include a simulated 250ms UX delay before resolving. |
+| AUTH-08 | Multi-tab session sync: `storage` event listener updates `isAuthenticated` and `currentUser` when another tab logs in/out. |
+| AUTH-09 | Logout clears `demo_session` and `ars_current_user`, then redirects to `/login`. |
+| AUTH-10 | Auth UI provides a split-panel layout (`Sign In` / `Register` tabs synced with `#/login` and `#/register`), show/hide password toggle, Caps Lock warning, 3-bar password strength meter on registration, and dynamic shop title from Settings. |
 
 ---
 
@@ -103,7 +104,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 |  | **d)** Unpaid Balance — sum of `getJobBalance()` across all jobs with `payment_status === 'Unpaid'`. |
 | DASH-04 | A Revenue Chart component visualizes revenue data from all jobs. |
 | DASH-05 | A Stock Alerts component displays products at or below their `min_stock_alert` threshold. |
-| DASH-06 | An Activity Timeline shows the most recent job activity (sorted by `created_at` descending). |
+| DASH-06 | An Activity Timeline shows the most recent job activity (sorted by `updated_at` descending). |
 | DASH-07 | A Quick Stats card shows: Total Jobs count, Total Revenue (sum of all `getJobTotal()`), and Inventory Items count. |
 | DASH-08 | Global search hotkey: pressing `/` (when not in an input/textarea) focuses the global search box in the top bar. |
 
@@ -122,7 +123,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | REP-05 | Search filters across: `job_id`, `client_name`, `mobile_number`, `device_type`, `device_brand`, `device_model`, `serial_number`. Search is case-insensitive substring matching. |
 | REP-06 | Expandable filter panel with dropdown filters for Status (`All | Pending | Repaired | Return`) and Payment (`All | Paid | Unpaid`). |
 | REP-07 | Quick action buttons per job: Edit, Invoice, WhatsApp (intake message), Delete. |
-| REP-08 | Job display ID format: `ARS-{YYYY}-{NNNN}` — sequential within the calendar year, zero-padded to 4 digits. Year-rollover safe: sequence resets for a new year. |
+| REP-08 | Job display ID format: `ARS-{YYYY}-{NNNN}` — monotonic per calendar year using a persisted high-water sequence counter (`ars_job_seq`) so deleted job/invoice IDs are never reused. |
 | REP-09 | Empty state: "No jobs found" with contextual message (either "Create your first repair job" or "Try adjusting your search or filters"). |
 | REP-10 | The "New Repair Job" button is disabled with a lock icon when the license status does not permit job creation (`expired` or `revoked`). |
 | REP-11 | The search query is reflected in the URL as `?search=` query parameter (for deep-linking from global search). |
@@ -133,9 +134,9 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 |---|---|
 | REP-12 | Multi-section form with four card sections: Client Details, Device Information, Diagnostics & Components, Capital Ledger & Workflow. |
 | REP-13 | Required fields (validated on submit): `client_name`, `mobile_number`, `device_brand`, `device_model`, `repair_issue`. Custom device type is required when "Custom" option is selected. |
-| REP-14 | Optional custom intake date: a checkbox enables a date picker to backdate the `created_at` timestamp. |
+| REP-14 | Flexible local intake date: defaults to today's local date; a **Custom Date** button opens an unrestricted date picker (`type="date"`) for selecting past (back-dated) or upcoming intake dates, and **Use Today** resets to the current date. Supported in both create and edit modes. |
 | REP-15 | Device type selector: three toggle buttons (`Laptop | Desktop | Custom`). Custom reveals a free-text input. |
-| REP-16 | Product Picker (§6.4.2) allows attaching inventory parts to the job. |
+| REP-16 | Product Picker (§6.4.2) allows attaching inventory parts via autocomplete or adding inline custom parts (`+ Add` / `+ Add Part`) with custom name, price, and quantity. |
 | REP-17 | Live ledger summary displays: Labor Charge, Parts Total (count), Grand Total, Advance Paid, Balance Due. |
 | REP-18 | Balance Due is color-coded: red/pink when > 0, green when ≤ 0. |
 | REP-19 | Status dropdown: `Pending | Repaired | Return`. Payment dropdown: `Unpaid | Paid`. |
@@ -167,7 +168,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 
 | ID | Requirement |
 |---|---|
-| INV-10 | The Product Picker component allows selecting products from inventory and attaching them to a repair job. |
+| INV-10 | The Product Picker component supports attaching inventory products via autocomplete search and adding ad-hoc custom parts inline (with `custom-...` `product_id` skipped cleanly during inventory stock sync). |
 | INV-11 | Each attached part captures: `product_id`, `name` (denormalized snapshot), `price` (snapshot at assignment time), `quantity`. |
 | INV-12 | The picker displays available inventory products and allows adjusting quantity. |
 | INV-13 | Job-product assignment ID format: `jp-{timestamp}-{random7}`. |
@@ -179,7 +180,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | ID | Requirement |
 |---|---|
 | CLI-01 | Clients are auto-aggregated from repair jobs. No manual client creation. |
-| CLI-02 | Client identity key: `{name_lowercase_trimmed}_{mobile_trimmed}`. |
+| CLI-02 | Client identity key: `{name_lowercase_trimmed}_{normalized_phone}` using `normalizePhone()` (falls back to trimmed mobile if non-numeric). |
 | CLI-03 | Each client card shows: avatar initial (first letter), name, mobile, total revenue, total job count. |
 | CLI-04 | Clients are sorted by total revenue (descending). |
 | CLI-05 | Expandable card reveals: address, full repair history (sorted newest-first). |
@@ -212,7 +213,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | INV-P11 | Licensed users: unlimited printing. |
 | INV-P12 | Trial users: limited to 3 unique job invoices. Re-printing a previously printed job does not count. |
 | INV-P13 | When a job invoice is printed, its `job_id` is recorded in `ars_printed_invoices` (deduplicated array). |
-| INV-P14 | When the trial limit is reached, the print button is replaced by a "Printing locked" card with a link to Settings. The invoice preview is still visible below but the print button is removed. |
+| INV-P14 | When the trial limit is reached, the print view is replaced by a "Printing locked" card with links back to Repairs and Settings; `<InvoicePrintTemplate>` is not mounted so `Ctrl+P` cannot bypass the lock. Missing job IDs redirect safely inside `useEffect`. |
 
 ---
 
@@ -261,17 +262,17 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | LIC-11 | **Licensed**: Full access, all features unlocked, unlimited invoice printing. |
 | LIC-12 | **Expired**: Trial limit reached. Job creation and invoice printing blocked. |
 | LIC-13 | **Trial**: Default state. Limited to 3 unique printed invoices. Full job creation. |
-| LIC-14 | Invalid/tampered/expired saved key: silently cleared, falls through to trial/expired. |
+| LIC-14 | Invalid/tampered/expired saved keys are cleared and fall through to trial/expired; if `crypto.subtle` is unavailable (e.g., plain HTTP LAN origin), the saved key is preserved untouched rather than wiped. |
 
 #### §6.8.4 — Activation & Deactivation
 
 | ID | Requirement |
 |---|---|
 | LIC-15 | Activation: User pastes a Base64 license key. Verified against public key and Installation ID. On success, saved to `ars_license_key`. |
-| LIC-16 | Activating a fresh key un-revokes the machine (admin re-issue flow). |
-| LIC-17 | Deactivation: Clears the key, marks machine revoked (`ars_license_revoked = "true"`), generates a deactivation code. |
+| LIC-16 | Activating a fresh key un-revokes the machine (admin re-issue flow) and clears any stored deactivation code. |
+| LIC-17 | Deactivation: Clears the key, marks machine revoked (`ars_license_revoked = "true"`), generates and persists a deactivation code (`ars_deactivation_code`). |
 | LIC-18 | Deactivation code format: `ARS-DEACT-{Base64(DeactivationPayload)}`. Contains: `type`, `oldInstallationId`, `oldLicenseKey`, `deactivatedAt`. |
-| LIC-19 | The deactivation code is displayed for the user to copy and send to the admin for license transfer. |
+| LIC-19 | The deactivation code is displayed for the user to copy and persists across page reloads while the machine remains revoked. |
 
 ---
 
@@ -280,9 +281,9 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | ID | Requirement |
 |---|---|
 | BAK-01 | **Export**: Generates a JSON file containing all application data. Triggers a browser download. Filename: `ARS-Backup-{YYYY-MM-DD}.json`. |
-| BAK-02 | Backup includes: `version`, `timestamp`, `appName`, `data` (repair_jobs, products, settings, license info including installation_id, license_key, printed_invoices). |
-| BAK-03 | **Validation**: Imported files are validated for: valid JSON, correct `appName` ("ARS Computer Repair Service"), presence of `version`, valid `data.repair_jobs` (array), valid `data.products` (array). |
-| BAK-04 | **Restore**: Replaces all current data (jobs, products, settings, license) with backup contents. |
+| BAK-02 | Backup includes: `version`, `timestamp`, `appName`, `data` (`repair_jobs`, `products`, `settings` with `demo_password` redacted to `""`, `license`, and optional `accounts`). |
+| BAK-03 | **Validation**: Imported files are validated for: valid JSON, correct `appName` ("ARS Computer Repair Service"), presence of `version`, valid `data.repair_jobs` (array), valid `data.products` (array), and valid `data.settings` / `data.license` objects. |
+| BAK-04 | **Restore**: Replaces current jobs, products, settings (preserving the current legacy password if the backup's `demo_password` is empty), license (resetting any local revocation/deactivation state), and accounts (when present). |
 | BAK-05 | After restore, the page reloads (600ms delay) so all components re-read fresh state. |
 | BAK-06 | Restore requires user confirmation via a modal ("This will replace all current data… This cannot be undone."). |
 | BAK-07 | Theme is NOT included in backup — it stays as a local preference. |
@@ -309,7 +310,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | ID | Requirement |
 |---|---|
 | SET-01 | **Shop Profile**: Owner/Technician Name, Shop Name, Contact Number, Email, Address. Appears on invoices and WhatsApp messages. |
-| SET-02 | **Password Change**: Current password verification, minimum 4 characters, confirmation match. |
+| SET-02 | **Password Change**: Updates the signed-in account's salted password hash via `updateCurrentPassword` (minimum 6 characters) or the legacy fallback password (minimum 4 characters), with current-password check and confirmation match. |
 | SET-03 | **Appearance**: Theme selector (§6.10). |
 | SET-04 | **License Management**: Status display, Installation ID (with copy button), activation form, deactivation (§6.8). |
 | SET-05 | **License Plans**: Three pricing tiers displayed as cards — 1 Month (₹299/31 days), 6 Months (₹1,499/183 days, "Popular"), 1 Year (₹2,999/365 days, "Best Value"). Each has a "Buy via WhatsApp" CTA. |
@@ -366,7 +367,20 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | `min_stock_alert` | `number` | Alert threshold |
 | `created_at` | `string` | Product creation timestamp (ISO 8601) |
 
-### §7.4 — Shop Settings (`ShopSettings`)
+### §7.4 — Offline Account (`LocalAccount`) & Session (`AuthUser`)
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Account ID: `usr_{timestamp}-{random7}` |
+| `username` | `string` | Unique username (optional if `email` is provided) |
+| `email` | `string` | Unique lowercase email (optional if `username` is provided) |
+| `passwordHash` | `string` | Salted SHA-256 hex digest (`b64:` fallback if `crypto.subtle` unavailable) |
+| `salt` | `string` | 12-byte random hex salt |
+| `createdAt` | `string` | Account creation timestamp (ISO 8601) |
+
+`AuthUser` exposes `{ id, username, email }` for the active session (`ars_current_user`).
+
+### §7.5 — Shop Settings (`ShopSettings`)
 
 | Field | Type | Description |
 |---|---|---|
@@ -377,14 +391,17 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | `shop_address` | `string` | Shop physical address |
 | `demo_password` | `string` | Authentication password |
 
-### §7.5 — localStorage Key Map
+### §7.6 — localStorage Key Map
 
 | Key | Content |
 |---|---|
 | `demo_session` | `"true"` / `"false"` — active session flag |
-| `demo_password` | Plain-text password string |
+| `demo_password` | Legacy fallback password string (used only before registering an account) |
+| `ars_accounts` | JSON array of `LocalAccount[]` |
+| `ars_current_user` | JSON `AuthUser` object for active session |
 | `demo_repair_jobs` | JSON array of `RepairJob[]` |
 | `demo_products` | JSON array of `Product[]` |
+| `ars_job_seq` | JSON `{ [year]: number }` monotonic job-ID sequence map |
 | `owner_name` | Owner name string |
 | `shop_name` | Shop name string |
 | `shop_contact` | Contact number string |
@@ -398,7 +415,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | `ars_theme` | Theme name string |
 | `last_backup_time` | ISO timestamp of last backup |
 
-### §7.6 — License Payload (`LicensePayload`)
+### §7.7 — License Payload (`LicensePayload`)
 
 | Field | Type | Description |
 |---|---|---|
@@ -408,7 +425,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | `signature` | `string` | Base64 ECDSA signature |
 | `clientDetails` | `string?` | Optional client metadata |
 
-### §7.7 — Deactivation Payload (`DeactivationPayload`)
+### §7.8 — Deactivation Payload (`DeactivationPayload`)
 
 | Field | Type | Description |
 |---|---|---|
@@ -417,7 +434,7 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | `oldLicenseKey` | `string` | The deactivated key |
 | `deactivatedAt` | `string` | ISO timestamp of deactivation |
 
-### §7.8 — Backup Data (`BackupData`)
+### §7.9 — Backup Data (`BackupData`)
 
 | Field | Type | Description |
 |---|---|---|
@@ -426,15 +443,16 @@ Indian computer repair shops (IN market). Currency is INR (₹). WhatsApp phone 
 | `appName` | `string` | `"ARS Computer Repair Service"` |
 | `data.repair_jobs` | `RepairJob[]` | All repair jobs |
 | `data.products` | `Product[]` | All inventory products |
-| `data.settings` | `ShopSettings` | Shop configuration |
+| `data.settings` | `ShopSettings` | Shop configuration (`demo_password` redacted to `""` on export) |
 | `data.license.installation_id` | `string` | Installation ID |
 | `data.license.license_key` | `string | null` | Active license key |
 | `data.license.printed_invoices` | `string[]` | Printed invoice job IDs |
+| `data.accounts` | `LocalAccount[]?` | Registered offline accounts |
 
-### §7.9 — Computed Aggregates
+### §7.10 — Computed Aggregates
 
 #### Client Aggregate (`ClientAggregate`)
-Computed at runtime (not stored). Derived from repair jobs grouped by `{name_lower}_{mobile}`.
+Computed at runtime (not stored). Derived from repair jobs grouped by `{name_lower}_{normalized_phone}`.
 
 | Field | Type | Description |
 |---|---|---|
@@ -453,7 +471,8 @@ Computed at runtime (not stored). Derived from repair jobs grouped by `{name_low
 
 | Route | Page | Auth Required | Lazy-Loaded |
 |---|---|---|---|
-| `/login` | LoginPage | No | Yes |
+| `/login` | LoginPage (Sign In mode) | No | Yes |
+| `/register` | LoginPage (Register mode) | No | Yes |
 | `/` (index) | DashboardPage | Yes | Yes |
 | `/repairs` | RepairsPage | Yes | Yes |
 | `/repairs/new` | RepairFormPage | Yes | Yes |
@@ -471,25 +490,26 @@ Computed at runtime (not stored). Derived from repair jobs grouped by `{name_low
 
 | Component | Description |
 |---|---|
-| **Sidebar** | Persistent navigation: Dashboard, Repairs, Inventory, Clients, Settings, Logout. Brand mark ("ARS") and label ("ARS Repair / Service Manager"). |
-| **Top Bar** | Page title (dynamic), global search form with `/` hotkey. Mobile menu toggle. |
+| **Sidebar** | Persistent navigation: Dashboard, Repairs, Inventory, Clients, Settings, Logout. SVG `BrandLogo` mark and label ("ARS Repair / Service Manager"). |
+| **Top Bar** | Page title (`<div>`, preserving one `<h1>` per page), global search form with `/` hotkey. Mobile menu toggle. |
 | **Content Area** | `<Outlet />` renders the active route's page component. |
-| **Mobile Behavior** | Sidebar collapses to an overlay below 880px. Backdrop click and route change close it. |
+| **Mobile Behavior** | Sidebar collapses to an overlay below 1024px (`max-width: 1023px`). Backdrop click and route change close it. |
 
 ### §8.3 — Context Providers
 
 | Provider | Purpose |
 |---|---|
-| `AuthProvider` | Manages authentication state (`isAuthenticated`, `login()`, `logout()`). Wraps the entire application in `main.tsx`. |
-| `ThemeProvider` | Manages active theme (`theme`, `resolvedTheme`, `setTheme()`). Applies `data-theme` on `<html>`. Wraps the entire application. |
+| `AuthProvider` | Manages authentication state (`isAuthenticated`, `currentUser`, `login()`, `register()`, `logout()`). Wraps the entire application in `main.tsx`. |
+| `ThemeProvider` | Manages active theme (`theme`, `setTheme()`). Applies `data-theme` on `<html>`. Wraps the entire application. |
 
 ### §8.4 — Service Layer
 
 | Service | Responsibility |
 |---|---|
-| `storageService` | Single abstraction over `localStorage`. All keys, defaults, raw/JSON read/write, domain-typed accessors, ID generation, Base64 helpers. |
-| `repairService` | Job CRUD, display ID generation (`ARS-YYYY-NNNN`), financial calculations (`getJobTotal`, `getJobBalance`), stock sync (deduct/restore), status/payment cycling. |
-| `productService` | Product CRUD, stock adjustment, low-stock/healthy-stock filtering. |
+| `storageService` | Single abstraction over `localStorage`. Keys, defaults, boolean-returning raw/JSON writes with quota error notifications, domain-typed accessors, ID generation, Base64 helpers. |
+| `authService` | Offline account registration (`registerAccount`), salted SHA-256 password hashing, login verification (`authenticateAccount`), legacy fallback detection, and password updates (`updateCurrentPassword`). |
+| `repairService` | Job CRUD, monotonic display ID generation (`ARS-YYYY-NNNN`), financial calculations (`getJobTotal`, `getJobBalance`), stock sync (deduct/restore), status/payment cycling. |
+| `productService` | Product CRUD and low-stock/healthy-stock predicates (`isLowStock`, `isHealthyStock`). |
 | `whatsappService` | Phone normalization, `wa.me` URL building, message templates (intake, completion, invoice summary), license purchase message. |
 | `licenseService` | ECDSA public key import, license key encode/decode, signature verification, Installation ID generation, status resolution, activation/deactivation, trial invoice counting. |
 | `backupService` | Backup building, filename generation, export (browser download), file reading/validation, restore. |
@@ -512,20 +532,21 @@ Computed at runtime (not stored). Derived from repair jobs grouped by `{name_low
 
 | ID | Requirement |
 |---|---|
-| UI-01 | Responsive sidebar-based layout. Sidebar collapses to overlay on mobile (< 880px). |
+| UI-01 | Responsive sidebar-based layout. Sidebar collapses to overlay on mobile/tablet (< 1024px). |
 | UI-02 | Custom vanilla CSS with CSS custom properties (variables) for theming. |
-| UI-03 | Design system includes reusable UI components: `Button` (primary, ghost, danger, secondary, on-dark), `Card` (base, pricing, pricing-featured), `Input` (standard, search-pill), `Badge` (green, green-soft, orange, purple, popular). |
+| UI-03 | Design system includes reusable UI components: `Button` (primary, ghost, danger, secondary, on-dark, plus `.btn-field` input-matched buttons), `Card` (base, pricing, pricing-featured), `Input` (standard, search-pill), `Badge` (green, green-soft, orange, purple, popular). |
 | UI-04 | Toast notifications via `react-hot-toast` positioned at top-right. Toast styling uses theme CSS variables. |
 | UI-05 | Modal dialogs use a backdrop overlay with click-to-dismiss. Content stops propagation. |
-| UI-06 | Login page features animated background circles (blur effects) on a deep teal background. |
+| UI-06 | Auth page (`#/login` & `#/register`) uses a responsive split-panel shell with an emerald brand showcase on desktop, custom SVG `BrandLogo`, and theme-aware card surface. |
 | UI-07 | Lucide React icons used throughout for consistent iconography. |
-| UI-08 | Custom WhatsApp icon component for brand-consistent messaging CTAs. |
+| UI-08 | Custom SVG `BrandLogo` and `WhatsAppIcon` components for consistent branding and messaging CTAs. |
 
 ### §10.2 — Responsive Behavior
 
 | Breakpoint | Behavior |
 |---|---|
-| < 880px | Sidebar collapses to hamburger-triggered overlay. |
+| < 1024px | Sidebar collapses to hamburger-triggered overlay; grid columns step down cleanly. |
+| < 860px | Auth split-panel hero collapses into a compact mobile brand header inside the auth card. |
 | Grid responsive | KPI cards, job cards, pricing cards, and product tables adapt column count. |
 | Forms | 2-column grid fields collapse to single column on narrow viewports. |
 
@@ -546,7 +567,7 @@ Computed at runtime (not stored). Derived from repair jobs grouped by `{name_low
 | SEC-01 | No secrets, passwords, API keys, or tokens are exposed in the client bundle beyond the ECDSA public key (which is designed to be public). |
 | SEC-02 | The private signing key exists only in the separate admin issuer console, never in the client. |
 | SEC-03 | License verification uses Web Crypto API with ECDSA P-256 — not a custom or weak crypto implementation. |
-| SEC-04 | Password is stored in `localStorage` (single-user local app). Acceptable for the zero-infrastructure architecture. |
+| SEC-04 | Registered account passwords use a per-account 12-byte random salt and Web Crypto `SHA-256` digest in `localStorage` (`ars_accounts`); legacy `demo_password` fallback is redacted on backup export. |
 | SEC-05 | All external links (`wa.me`, etc.) use `rel="noopener noreferrer"` and open in new tabs. |
 | SEC-06 | JSON import/restore validates structure before applying data. |
 | SEC-07 | `localStorage` operations are wrapped in try/catch for graceful failure on quota exceeded or unavailability. |
@@ -561,9 +582,9 @@ Computed at runtime (not stored). Derived from repair jobs grouped by `{name_low
 | REL-01 | All `localStorage` reads gracefully handle missing keys by returning defaults. |
 | REL-02 | All JSON parsing is wrapped in try/catch with fallback values. |
 | REL-03 | Array reads validate `Array.isArray()` before returning. |
-| REL-04 | Invalid/tampered/expired license keys are silently cleared instead of crashing. |
-| REL-05 | Missing inventory products during stock restore are silently skipped. |
-| REL-06 | `localStorage.setItem()` failures (quota full) are silently swallowed (fail-soft). |
+| REL-04 | Invalid/tampered/expired license keys are cleared and fall through to trial/expired; when `crypto.subtle` is unavailable on plain HTTP LAN origins, saved keys are left intact. |
+| REL-05 | Missing inventory products during stock restore are silently skipped (including ad-hoc custom parts). |
+| REL-06 | `localStorage.setItem()` failures (quota full) return `false` and emit an `ars:storage-error` event so the UI alerts the user instead of failing silently. |
 
 ---
 
@@ -632,22 +653,23 @@ ARS Computer Repair Service/
 ├── tsconfig.app.json           # App TypeScript config
 ├── tsconfig.node.json          # Node TypeScript config
 ├── eslint.config.js            # ESLint configuration
-├── public/                     # Static assets (favicon)
+├── public/                     # Static assets (BrandLogo favicon.svg)
 ├── dist/                       # Production build output
 └── src/
     ├── main.tsx                # App bootstrap (providers)
-    ├── App.tsx                 # Root router (lazy routes)
+    ├── App.tsx                 # Root router (lazy routes + storage quota listener)
     ├── index.css               # Global styles & CSS variables
     ├── vite-env.d.ts           # Vite type declarations
     ├── types/
     │   └── index.ts            # Centralized type definitions
     ├── contexts/
-    │   ├── AuthContext.tsx      # Authentication provider
-    │   └── ThemeContext.tsx     # Theme provider
+    │   ├── AuthContext.tsx     # Authentication provider
+    │   └── ThemeContext.tsx    # Theme provider
     ├── services/
     │   ├── storageService.ts   # localStorage abstraction
-    │   ├── repairService.ts    # Job CRUD & financials
-    │   ├── productService.ts   # Product CRUD & stock
+    │   ├── authService.ts      # Offline accounts & salted SHA-256 auth
+    │   ├── repairService.ts    # Job CRUD, monotonic IDs & financials
+    │   ├── productService.ts   # Product CRUD & stock predicates
     │   ├── whatsappService.ts  # WhatsApp templates & URLs
     │   ├── licenseService.ts   # ECDSA licensing
     │   └── backupService.ts    # Backup export/import
@@ -658,14 +680,14 @@ ARS Computer Repair Service/
     │   ├── RevenueChart.tsx    # Dashboard revenue chart
     │   ├── ActivityTimeline.tsx # Dashboard activity feed
     │   ├── StockAlerts.tsx     # Dashboard stock alerts
-    │   ├── ProductPicker.tsx   # Job part attachment
+    │   ├── ProductPicker.tsx   # Job part attachment & inline custom parts
     │   ├── WhatsAppTemplates.tsx # Template chooser modal
     │   ├── InvoicePrintTemplate.tsx # Print-ready invoice
     │   ├── LicenseActivation.tsx    # License management UI
-    │   ├── icons/              # Custom icon components
-    │   └── ui/                 # Reusable UI primitives
+    │   ├── icons/              # BrandLogo.tsx, WhatsAppIcon.tsx
+    │   └── ui/                 # Badge, Button, Card, Input, Tabs
     ├── pages/
-    │   ├── LoginPage.tsx       # Authentication
+    │   ├── LoginPage.tsx       # Split-panel Sign In & Register
     │   ├── DashboardPage.tsx   # Dashboard & KPIs
     │   ├── RepairsPage.tsx     # Service queue listing
     │   ├── RepairFormPage.tsx  # Create/edit repair job
@@ -682,13 +704,26 @@ ARS Computer Repair Service/
 
 | Entity | Format | Example |
 |---|---|---|
+| Account ID | `usr_{timestamp}-{random7}` | `usr_1765412000000-k4p9x2m` |
 | Internal Job ID | `{timestamp}-{random7}` | `1721654400000-a3b2c1d` |
 | Display Job ID | `ARS-{YYYY}-{NNNN}` | `ARS-2026-0001` |
 | Product ID | `prod-{timestamp}-{random7}` | `prod-1721654400000-x9y8z7w` |
 | Job-Product ID | `jp-{timestamp}-{random7}` | `jp-1721654400000-m4n5o6p` |
+| Custom Part Product ID | `custom-{timestamp}-{random7}` | `custom-1765412000000-r8t2v1q` |
 | Installation ID | `ARS-INST-{XXXX}-{XXXX}-{XXXX}` | `ARS-INST-AB3D-EF7G-HJ9K` |
 | Deactivation Code | `ARS-DEACT-{Base64}` | `ARS-DEACT-eyJ0eXBlIjoi…` |
-| Backup Filename | `ARS-Backup-{YYYY-MM-DD}.json` | `ARS-Backup-2026-07-22.json` |
+| Backup Filename | `ARS-Backup-{YYYY-MM-DD}.json` | `ARS-Backup-2026-12-11.json` |
+
+### §17.3 — Current Project Stats & Verification
+
+| Check / Inventory | Status / Count |
+|---|---|
+| Source & Asset Files | `41` files in `src/` + `1` in `public/` |
+| Routes / Lazy Pages | `10` routes / `8` page components |
+| Services / Contexts | `7` services / `2` React contexts |
+| UI Components | `17` (`src/components/`) |
+| TypeScript & Bundle (`npm run build`) | Passing (`tsc -b && vite build`) |
+| Linter (`npm run lint`) | Passing (`eslint .`, 0 errors) |
 
 ---
 
