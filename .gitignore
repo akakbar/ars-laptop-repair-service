@@ -34,7 +34,3 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-
-# ⚠️ Admin-only License Issuer Console — contains ECDSA PRIVATE key.
-# Never commit or ship to end users.
-ARS_Computer_Repair_Service.html
