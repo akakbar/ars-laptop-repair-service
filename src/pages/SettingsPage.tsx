@@ -6,7 +6,7 @@
  * short delay (PRD SET-07) so every screen re-reads fresh state.
  */
 
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   Store,
   KeyRound,
@@ -21,12 +21,12 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import type { BackupData, ShopSettings, ThemeName } from '../types'
+import { getLastBackupTime } from '../services/storageService'
 import {
-  getPassword,
+  DEFAULT_SETTINGS,
   getSettings,
-  getLastBackupTime,
   setSettings,
-} from '../services/storageService'
+} from '../services/settingsService'
 import { useTheme } from '../contexts/ThemeContext'
 import {
   exportBackup,
@@ -127,29 +127,51 @@ const PLANS: Plan[] = [
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
-  const initial = useMemo(() => getSettings(), [])
   const lastBackup = useMemo(() => getLastBackupTime(), [])
 
-  const [profile, setProfile] = useState<ShopSettings>(initial)
+  const [profile, setProfile] = useState<ShopSettings>(DEFAULT_SETTINGS)
+  const [loadingProfile, setLoadingProfile] = useState(true)
+  const [busyAction, setBusyAction] = useState(false)
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' })
   const [confirmRestore, setConfirmRestore] = useState<BackupData | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let active = true
+    getSettings()
+      .then((s) => {
+        if (active) setProfile(s)
+      })
+      .catch((err) => {
+        if (active) toast.error(err instanceof Error ? err.message : 'Failed to load settings.')
+      })
+      .finally(() => {
+        if (active) setLoadingProfile(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const set = (key: keyof ShopSettings, val: string) =>
     setProfile((p) => ({ ...p, [key]: val }))
 
   // ── Shop profile save ─────────────────────────────────────────────────────
-  const onProfileSave = (e: FormEvent) => {
+  const onProfileSave = async (e: FormEvent) => {
     e.preventDefault()
     if (!profile.owner_name.trim() || !profile.shop_name.trim()) {
       toast.error('Owner name and shop name are required.')
       return
     }
-    // Persist the profile only (password handled separately).
-    setSettings({ ...profile, demo_password: getPassword() })
-    toast.success('Settings saved.')
-    // PRD SET-07: reload after a short delay so all screens refresh.
-    setTimeout(() => window.location.reload(), 500)
+    setBusyAction(true)
+    try {
+      await setSettings({ ...profile, demo_password: '' })
+      toast.success('Settings saved.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save settings.')
+    } finally {
+      setBusyAction(false)
+    }
   }
 
   // ── Password change ───────────────────────────────────────────────────────
@@ -159,20 +181,28 @@ export default function SettingsPage() {
       toast.error('New passwords do not match.')
       return
     }
+    setBusyAction(true)
     const res = await updateCurrentPassword(pw.current, pw.next)
+    setBusyAction(false)
     if (!res.ok) {
       toast.error(res.error ?? 'Could not update password.')
       return
     }
     toast.success('Password changed.')
     setPw({ current: '', next: '', confirm: '' })
-    setTimeout(() => window.location.reload(), 500)
   }
 
   // ── Backup ─────────────────────────────────────────────────────────────────
-  const onExport = () => {
-    exportBackup()
-    toast.success('Backup exported.')
+  const onExport = async () => {
+    setBusyAction(true)
+    try {
+      await exportBackup()
+      toast.success('Backup exported.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to export backup.')
+    } finally {
+      setBusyAction(false)
+    }
   }
 
   const onFilePicked = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -188,23 +218,29 @@ export default function SettingsPage() {
     e.target.value = ''
   }
 
-  const onRestoreConfirm = () => {
+  const onRestoreConfirm = async () => {
     if (!confirmRestore) return
-    restoreBackup(confirmRestore)
-    toast.success('Backup restored. Reloading…')
-    setConfirmRestore(null)
-    setTimeout(() => window.location.reload(), 600)
+    setBusyAction(true)
+    try {
+      await restoreBackup(confirmRestore)
+      toast.success('Backup restored. Reloading…')
+      setConfirmRestore(null)
+      setTimeout(() => window.location.reload(), 600)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to restore backup.')
+    } finally {
+      setBusyAction(false)
+    }
   }
 
   // ── Buy via WhatsApp ───────────────────────────────────────────────────────
   const buyUrl = (plan: Plan) => {
-    const settings = getSettings()
     const installationId = ensureInstallationId()
     return buildPurchaseUrl(
       {
-        shopName: settings.shop_name,
-        shopContact: settings.shop_contact,
-        ownerName: settings.owner_name,
+        shopName: profile.shop_name,
+        shopContact: profile.shop_contact,
+        ownerName: profile.owner_name,
       },
       installationId,
       plan.label,
@@ -218,6 +254,14 @@ export default function SettingsPage() {
         timeStyle: 'short',
       })
     : null
+
+  if (loadingProfile) {
+    return (
+      <div className="page-loader">
+        <div className="spinner" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex-col gap-lg" style={{ maxWidth: 920, margin: '0 auto' }}>
@@ -289,7 +333,7 @@ export default function SettingsPage() {
           <span className="text-xs text-muted">
             This information appears on invoices and WhatsApp messages.
           </span>
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="primary" disabled={busyAction}>
             <Save size={16} className="mr-2 inline" /> Save Profile
           </Button>
         </div>
@@ -445,12 +489,13 @@ export default function SettingsPage() {
           it stays as a local preference.
         </div>
         <div className="flex items-center gap-sm flex-wrap">
-          <Button variant="primary" onClick={onExport}>
+          <Button variant="primary" onClick={onExport} disabled={busyAction}>
             <Download size={16} className="mr-2 inline" /> Export Backup
           </Button>
           <Button
             variant="ghost"
             onClick={() => fileRef.current?.click()}
+            disabled={busyAction}
           >
             <Upload size={16} className="mr-2 inline" /> Import &amp; Restore
           </Button>

@@ -111,8 +111,8 @@ export default function Layout() {
         <div className="sidebar__footer">
           <button
             className="nav-item"
-            onClick={() => {
-              logout()
+            onClick={async () => {
+              await logout()
               navigate('/login')
             }}
             aria-label="Logout"

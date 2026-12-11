@@ -1,61 +1,99 @@
 /**
- * productService — inventory CRUD + stock filtering.
- * See PRD §6.4.
+ * productService — inventory CRUD + atomic stock RPC via Supabase.
  */
 
 import type { Product } from '../types'
-import {
-  getProducts,
-  makeInternalId,
-  setProducts,
-} from './storageService.ts'
+import { supabase } from '../lib/supabase'
 
 export type ProductInput = Omit<Product, 'id' | 'created_at'>
 
-/** Return all products (creation order). */
-export function getAllProducts(): Product[] {
-  return getProducts()
-}
-
-/** Find a single product by id. */
-export function getProduct(id: string): Product | undefined {
-  return getProducts().find((p) => p.id === id)
-}
-
-/** Create a new product. */
-export function createProduct(input: ProductInput): Product {
-  const product: Product = {
-    ...input,
-    id: makeInternalId('prod-'),
-    created_at: new Date().toISOString(),
+function mapProduct(row: {
+  id: string
+  name: string
+  standard_price: number
+  stock_level: number
+  min_stock_alert: number
+  created_at: string
+}): Product {
+  return {
+    id: row.id,
+    name: row.name,
+    standard_price: Number(row.standard_price) || 0,
+    stock_level: Number(row.stock_level) || 0,
+    min_stock_alert: Number(row.min_stock_alert) || 0,
+    created_at: row.created_at,
   }
-  const products = getProducts()
-  products.push(product)
-  setProducts(products)
-  return product
 }
 
-/** Update an existing product by id. */
-export function updateProduct(
+export async function getAllProducts(): Promise<Product[]> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    throw new Error('Failed to fetch products: ' + error.message)
+  }
+  return (data ?? []).map(mapProduct)
+}
+
+export async function getProduct(id: string): Promise<Product | undefined> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (error) {
+    throw new Error('Failed to fetch product: ' + error.message)
+  }
+  return data ? mapProduct(data) : undefined
+}
+
+export async function createProduct(input: ProductInput): Promise<Product> {
+  const { data, error } = await supabase
+    .from('products')
+    .insert([input])
+    .select()
+    .single()
+
+  if (error || !data) {
+    throw new Error('Failed to create product: ' + (error?.message ?? 'Unknown error'))
+  }
+  return mapProduct(data)
+}
+
+export async function updateProduct(
   id: string,
   patch: Partial<ProductInput>,
-): Product | null {
-  const products = getProducts()
-  const idx = products.findIndex((p) => p.id === id)
-  if (idx === -1) return null
-  products[idx] = { ...products[idx], ...patch }
-  setProducts(products)
-  return products[idx]
+): Promise<Product | null> {
+  const { data, error } = await supabase
+    .from('products')
+    .update(patch)
+    .eq('id', id)
+    .select()
+    .maybeSingle()
+
+  if (error) {
+    throw new Error('Failed to update product: ' + error.message)
+  }
+  return data ? mapProduct(data) : null
 }
 
-/** Delete a product by id. */
-export function deleteProduct(id: string): void {
-  setProducts(getProducts().filter((p) => p.id !== id))
+export async function deleteProduct(id: string): Promise<void> {
+  const { error } = await supabase.from('products').delete().eq('id', id)
+  if (error) {
+    throw new Error('Failed to delete product: ' + error.message)
+  }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Filtering helpers (PRD INV-03 / INV-04)
-// ─────────────────────────────────────────────────────────────────────────────
+export async function adjustStock(productId: string, delta: number): Promise<void> {
+  if (!delta) return
+  const { error } = await supabase.rpc('adjust_stock', { p_id: productId, delta })
+  if (error) {
+    throw new Error('Failed to adjust stock: ' + error.message)
+  }
+}
 
 export function isLowStock(p: Product): boolean {
   return p.stock_level <= p.min_stock_alert

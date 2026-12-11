@@ -1,5 +1,5 @@
 /**
- * AuthContext — offline authentication state (session + currentUser in localStorage).
+ * AuthContext — Supabase Auth session state.
  */
 
 import {
@@ -12,84 +12,84 @@ import {
   type ReactNode,
 } from 'react'
 import type { AuthUser } from '../types'
+import { supabase } from '../lib/supabase'
 import {
   authenticateAccount,
   registerAccount,
+  signOutAccount,
+  toAuthUser,
   type AuthResult,
   type RegisterInput,
 } from '../services/authService'
-import {
-  getCurrentUser,
-  getSession,
-  KEYS,
-  setCurrentUser,
-  setSession,
-} from '../services/storageService'
 
 interface AuthContextValue {
   isAuthenticated: boolean
+  loading: boolean
   currentUser: AuthUser | null
-  login: (identifier: string, password: string) => Promise<AuthResult>
+  login: (email: string, password: string) => Promise<AuthResult>
   register: (input: RegisterInput) => Promise<AuthResult>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() =>
-    getSession(),
-  )
-  const [currentUser, setCurrentUserState] = useState<AuthUser | null>(() =>
-    getCurrentUser(),
-  )
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === KEYS.SESSION) setIsAuthenticated(getSession())
-      if (e.key === KEYS.CURRENT_USER) setCurrentUserState(getCurrentUser())
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
+    let active = true
 
-  const applySession = useCallback((user: AuthUser) => {
-    setSession(true)
-    setCurrentUser(user)
-    setIsAuthenticated(true)
-    setCurrentUserState(user)
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!active) return
+        setCurrentUser(session?.user ? toAuthUser(session.user) : null)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!active) return
+        setCurrentUser(null)
+        setLoading(false)
+      })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setCurrentUser(session?.user ? toAuthUser(session.user) : null)
+      setLoading(false)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   const login = useCallback(
-    async (identifier: string, password: string): Promise<AuthResult> => {
-      await new Promise((r) => setTimeout(r, 250))
-      const res = await authenticateAccount(identifier, password)
-      if (res.ok && res.user) applySession(res.user)
-      return res
+    async (email: string, password: string): Promise<AuthResult> => {
+      return authenticateAccount(email, password)
     },
-    [applySession],
+    [],
   )
 
   const register = useCallback(
     async (input: RegisterInput): Promise<AuthResult> => {
-      await new Promise((r) => setTimeout(r, 250))
-      const res = await registerAccount(input)
-      if (res.ok && res.user) applySession(res.user)
-      return res
+      return registerAccount(input)
     },
-    [applySession],
+    [],
   )
 
-  const logout = useCallback(() => {
-    setSession(false)
+  const logout = useCallback(async () => {
+    await signOutAccount()
     setCurrentUser(null)
-    setIsAuthenticated(false)
-    setCurrentUserState(null)
   }, [])
 
+  const isAuthenticated = Boolean(currentUser)
+
   const value = useMemo(
-    () => ({ isAuthenticated, currentUser, login, register, logout }),
-    [isAuthenticated, currentUser, login, register, logout],
+    () => ({ isAuthenticated, loading, currentUser, login, register, logout }),
+    [isAuthenticated, loading, currentUser, login, register, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -3,7 +3,7 @@
  * PRD §6.2.
  */
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   CalendarClock,
   Clock,
@@ -12,13 +12,15 @@ import {
   Package,
   Wrench,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
+import type { Product, RepairJob, ShopSettings } from '../types'
 import KPICard from '../components/KPICard'
 import RevenueChart from '../components/RevenueChart'
 import ActivityTimeline from '../components/ActivityTimeline'
 import StockAlerts from '../components/StockAlerts'
 import { getAllJobsSorted, getJobBalance, getJobTotal } from '../services/repairService'
 import { getAllProducts } from '../services/productService'
-import { getSettings } from '../services/storageService'
+import { DEFAULT_SETTINGS, getSettings } from '../services/settingsService'
 import { formatINR } from '../services/whatsappService'
 
 import { Card } from '../components/ui/Card'
@@ -40,9 +42,31 @@ function isSameDay(iso: string, ref = new Date()): boolean {
 }
 
 export default function DashboardPage() {
-  const jobs = useMemo(() => getAllJobsSorted(), [])
-  const products = useMemo(() => getAllProducts(), [])
-  const settings = useMemo(() => getSettings(), [])
+  const [jobs, setJobs] = useState<RepairJob[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [settings, setSettings] = useState<ShopSettings>(DEFAULT_SETTINGS)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([getAllJobsSorted(), getAllProducts(), getSettings()])
+      .then(([j, p, s]) => {
+        if (!active) return
+        setJobs(j)
+        setProducts(p)
+        setSettings(s)
+      })
+      .catch((err) => {
+        if (!active) return
+        toast.error(err instanceof Error ? err.message : 'Failed to load dashboard.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const kpi = useMemo(() => {
     const totalToday = jobs.filter((j) => isSameDay(j.created_at)).length
@@ -55,6 +79,14 @@ export default function DashboardPage() {
       .reduce((sum, j) => sum + getJobBalance(j), 0)
     return { totalToday, pending, completedToday, unpaidBalance }
   }, [jobs])
+
+  if (loading) {
+    return (
+      <div className="page-loader">
+        <div className="spinner" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex-col gap-lg">

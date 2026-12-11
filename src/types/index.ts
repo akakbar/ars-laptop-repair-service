@@ -19,8 +19,8 @@ export interface JobProduct {
   id: string;
   /** Associated repair job id (internal). */
   job_id: string;
-  /** Reference to product in inventory. */
-  product_id: string;
+  /** Reference to product in inventory (null for custom one-off parts). */
+  product_id: string | null;
   /** Product name (denormalized snapshot at assignment time). */
   name: string;
   /** Price (₹) at time of assignment. */

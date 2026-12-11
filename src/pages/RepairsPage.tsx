@@ -3,7 +3,7 @@
  * PRD §6.3.1.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Plus,
@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import WhatsAppIcon from '../components/icons/WhatsAppIcon'
 import toast from 'react-hot-toast'
-import type { PaymentStatus, RepairJob, RepairStatus } from '../types'
+import type { LicenseStatus, PaymentStatus, RepairJob, RepairStatus, ShopSettings } from '../types'
 import {
   deleteJob,
   getAllJobsSorted,
@@ -27,9 +27,8 @@ import {
   togglePayment,
   updateJob,
 } from '../services/repairService'
-import { getSettings } from '../services/storageService'
+import { DEFAULT_SETTINGS, getSettings } from '../services/settingsService'
 import { getLicenseState, canCreateJobs } from '../services/licenseService'
-import type { LicenseStatus } from '../types'
 import { formatINR, openWhatsApp, buildJobWhatsApp } from '../services/whatsappService'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -40,7 +39,9 @@ const PAYMENTS: (PaymentStatus | 'All')[] = ['All', 'Paid', 'Unpaid']
 
 export default function RepairsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [jobs, setJobs] = useState<RepairJob[]>(() => getAllJobsSorted())
+  const [jobs, setJobs] = useState<RepairJob[]>([])
+  const [settings, setSettings] = useState<ShopSettings>(DEFAULT_SETTINGS)
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState(searchParams.get('search') ?? '')
   const [statusFilter, setStatusFilter] = useState<typeof STATUSES[number]>('All')
   const [paymentFilter, setPaymentFilter] =
@@ -49,10 +50,34 @@ export default function RepairsPage() {
   const [confirmDelete, setConfirmDelete] = useState<RepairJob | null>(null)
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus>('trial')
 
-  const refresh = () => setJobs(getAllJobsSorted())
+  const refresh = useCallback(async () => {
+    try {
+      const data = await getAllJobsSorted()
+      setJobs(data)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load repair jobs.')
+    }
+  }, [])
 
   useEffect(() => {
-    getLicenseState().then((s) => setLicenseStatus(s.status))
+    let active = true
+    Promise.all([getAllJobsSorted(), getSettings(), getLicenseState()])
+      .then(([j, s, lic]) => {
+        if (!active) return
+        setJobs(j)
+        setSettings(s)
+        setLicenseStatus(lic.status)
+      })
+      .catch((err) => {
+        if (!active) return
+        toast.error(err instanceof Error ? err.message : 'Failed to load repair jobs.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   // Reflect ?search= query param changes (e.g. from dashboard global search).
@@ -87,30 +112,49 @@ export default function RepairsPage() {
     setSearchParams(v ? { search: v } : {}, { replace: true })
   }
 
-  const cycleStatus = (job: RepairJob) => {
+  const cycleStatus = async (job: RepairJob) => {
     const ns = nextStatus(job.status)
-    updateJob(job.id, { status: ns })
-    toast.success(`Status → ${ns}`)
-    refresh()
+    try {
+      await updateJob(job.id, { status: ns })
+      toast.success(`Status → ${ns}`)
+      await refresh()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update status.')
+    }
   }
 
-  const flipPayment = (job: RepairJob) => {
+  const flipPayment = async (job: RepairJob) => {
     const np = togglePayment(job.payment_status)
-    updateJob(job.id, { payment_status: np })
-    toast.success(`Payment → ${np}`)
-    refresh()
+    try {
+      await updateJob(job.id, { payment_status: np })
+      toast.success(`Payment → ${np}`)
+      await refresh()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update payment.')
+    }
   }
 
-  const onDelete = () => {
+  const onDelete = async () => {
     if (!confirmDelete) return
-    deleteJob(confirmDelete.id)
-    toast.success('Job deleted.')
-    setConfirmDelete(null)
-    refresh()
+    try {
+      await deleteJob(confirmDelete.id)
+      toast.success('Job deleted.')
+      setConfirmDelete(null)
+      await refresh()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete job.')
+    }
   }
 
-  const settings = getSettings()
   const canCreate = canCreateJobs(licenseStatus)
+
+  if (loading) {
+    return (
+      <div className="page-loader">
+        <div className="spinner" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex-col gap-lg">

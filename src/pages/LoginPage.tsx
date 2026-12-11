@@ -1,5 +1,5 @@
 /**
- * LoginPage — modern split-panel Sign In & Offline Account Registration.
+ * LoginPage — modern split-panel Sign In & Account Registration (Supabase Auth).
  */
 
 import {
@@ -24,8 +24,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
-import { hasLegacyDefaultAccess } from '../services/authService'
-import { DEFAULT_SETTINGS, getSettings } from '../services/storageService'
+import { DEFAULT_SETTINGS, getLocalSettingsSnapshot } from '../services/storageService'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import BrandLogo from '../components/icons/BrandLogo'
@@ -72,15 +71,14 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
     if (isAuthenticated) navigate('/', { replace: true })
   }, [isAuthenticated, navigate])
 
-  const { shopTitle, showLegacyHint } = useMemo(() => {
-    const settings = getSettings()
+  const { shopTitle } = useMemo(() => {
+    const settings = getLocalSettingsSnapshot()
     const customName = settings.shop_name?.trim()
     return {
       shopTitle:
         customName && customName !== DEFAULT_SETTINGS.shop_name
           ? customName
           : 'ARS Computer Repair Service',
-      showLegacyHint: hasLegacyDefaultAccess(),
     }
   }, [])
 
@@ -131,8 +129,13 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
     const res = await register({ username, email, password })
     setSubmitting(false)
     if (res.ok) {
-      toast.success('Account created!')
-      navigate('/', { replace: true })
+      if (res.needsConfirmation) {
+        toast.success('Account created! Check your email to confirm before signing in.')
+        switchMode('login')
+      } else {
+        toast.success('Account created!')
+        navigate('/', { replace: true })
+      }
     } else {
       triggerShake(res.error ?? 'Could not create account.')
     }
@@ -140,7 +143,7 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
   const canSubmitLogin = Boolean(identifier.trim() && password)
   const canSubmitRegister = Boolean(
-    (username.trim() || email.trim()) && password && confirmPassword,
+    email.trim() && password && confirmPassword,
   )
 
   return (
@@ -242,8 +245,8 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
             </h1>
             <p className="text-body-sm text-muted mt-1">
               {mode === 'login'
-                ? 'Sign in with your username or email to access your workshop.'
-                : 'Register with a username, an email, or both to get started.'}
+                ? 'Sign in with your email and password to access your workshop.'
+                : 'Create an account with your email and password to get started.'}
             </p>
           </div>
 
@@ -272,13 +275,13 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
             <form className="flex-col gap-md" onSubmit={onLoginSubmit} noValidate>
               <div className="field">
                 <label htmlFor="login_identifier" className="text-body-sm font-medium text-ink">
-                  Username or Email
+                  Email
                 </label>
                 <div className="auth-input-wrap">
                   <AtSign size={16} className="auth-input-icon" />
                   <Input
                     id="login_identifier"
-                    type="text"
+                    type="email"
                     fullWidth
                     className={`auth-input ${error ? 'border-accent-pink' : ''}`}
                     value={identifier}
@@ -286,9 +289,9 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                       setIdentifier(e.target.value)
                       if (error) setError('')
                     }}
-                    placeholder="username or email@shop.com"
+                    placeholder="you@shop.com"
                     autoFocus
-                    autoComplete="username"
+                    autoComplete="email"
                   />
                 </div>
               </div>
@@ -348,29 +351,12 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
                 {submitting ? 'Signing in…' : 'Sign In'}
                 {!submitting && <ArrowRight size={16} />}
               </Button>
-
-              {showLegacyHint && (
-                <p className="text-xs text-muted text-center">
-                  Quick start: sign in with{' '}
-                  <code className="font-mono bg-surface-hover px-1 py-0.5 rounded">admin</code> /{' '}
-                  <code className="font-mono bg-surface-hover px-1 py-0.5 rounded">password</code>, or{' '}
-                  <button
-                    type="button"
-                    className="text-brand-green-dark font-medium"
-                    style={{ textDecoration: 'underline' }}
-                    onClick={() => switchMode('register')}
-                  >
-                    register an account
-                  </button>
-                  .
-                </p>
-              )}
             </form>
           ) : (
             <form className="flex-col gap-md" onSubmit={onRegisterSubmit} noValidate>
               <div className="field">
                 <label htmlFor="reg_username" className="text-body-sm font-medium text-ink">
-                  Username <span className="text-xs text-steel">(optional if email provided)</span>
+                  Name / Username <span className="text-xs text-steel">(optional)</span>
                 </label>
                 <div className="auth-input-wrap">
                   <User size={16} className="auth-input-icon" />
@@ -393,7 +379,7 @@ export default function LoginPage({ initialMode = 'login' }: LoginPageProps) {
 
               <div className="field">
                 <label htmlFor="reg_email" className="text-body-sm font-medium text-ink">
-                  Email <span className="text-xs text-steel">(optional if username provided)</span>
+                  Email<span className="req">*</span>
                 </label>
                 <div className="auth-input-wrap">
                   <Mail size={16} className="auth-input-icon" />

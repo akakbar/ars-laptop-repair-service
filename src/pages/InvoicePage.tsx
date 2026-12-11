@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Printer, ArrowLeft, Lock } from 'lucide-react'
 import toast from 'react-hot-toast'
+import type { RepairJob, ShopSettings } from '../types'
 import type { LicenseState } from '../services/licenseService'
 import {
   canPrintInvoice,
@@ -14,7 +15,7 @@ import {
   recordPrintedInvoice,
 } from '../services/licenseService'
 import { getJob } from '../services/repairService'
-import { getSettings } from '../services/storageService'
+import { DEFAULT_SETTINGS, getSettings } from '../services/settingsService'
 import InvoicePrintTemplate from '../components/InvoicePrintTemplate'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -25,23 +26,34 @@ export default function InvoicePage() {
   const [state, setState] = useState<{
     ready: boolean
     license?: LicenseState
-    jobId?: string
-  }>({ ready: false })
+    job?: RepairJob
+    settings: ShopSettings
+  }>({ ready: false, settings: DEFAULT_SETTINGS })
 
   useEffect(() => {
-    getLicenseState().then((license) =>
-      setState({ ready: true, license, jobId: id }),
-    )
-  }, [id])
-
-  const job = id ? getJob(id) : undefined
-
-  useEffect(() => {
-    if (state.ready && !job) {
-      toast.error('Job not found.')
-      navigate('/repairs', { replace: true })
+    let active = true
+    Promise.all([
+      getLicenseState(),
+      id ? getJob(id) : Promise.resolve(undefined),
+      getSettings(),
+    ])
+      .then(([license, job, settings]) => {
+        if (!active) return
+        setState({ ready: true, license, job, settings })
+        if (!job) {
+          toast.error('Job not found.')
+          navigate('/repairs', { replace: true })
+        }
+      })
+      .catch((err) => {
+        if (!active) return
+        toast.error(err instanceof Error ? err.message : 'Failed to load invoice.')
+        navigate('/repairs', { replace: true })
+      })
+    return () => {
+      active = false
     }
-  }, [state.ready, job, navigate])
+  }, [id, navigate])
 
   if (!state.ready || !state.license) {
     return (
@@ -51,9 +63,10 @@ export default function InvoicePage() {
     )
   }
 
+  const job = state.job
   if (!job) return null
 
-  const settings = getSettings()
+  const settings = state.settings
   const printable = canPrintInvoice(state.license.status, job.job_id)
 
   const onPrint = () => {

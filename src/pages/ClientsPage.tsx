@@ -3,17 +3,18 @@
  * Identity key: `{name_lower}_{mobile}`.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Phone,
   ChevronDown,
   Users,
   Search,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import WhatsAppIcon from '../components/icons/WhatsAppIcon'
-import type { ClientAggregate, RepairJob } from '../types'
+import type { ClientAggregate, RepairJob, ShopSettings } from '../types'
 import { getAllJobsSorted, getJobTotal } from '../services/repairService'
-import { getSettings } from '../services/storageService'
+import { DEFAULT_SETTINGS, getSettings } from '../services/settingsService'
 import { formatINR, normalizePhone } from '../services/whatsappService'
 import WhatsAppTemplates from '../components/WhatsAppTemplates'
 import { Button } from '../components/ui/Button'
@@ -48,12 +49,33 @@ function aggregate(jobs: RepairJob[]): ClientAggregate[] {
 }
 
 export default function ClientsPage() {
-  const jobs = useMemo(() => getAllJobsSorted(), [])
-  const settings = useMemo(() => getSettings(), [])
+  const [jobs, setJobs] = useState<RepairJob[]>([])
+  const [settings, setSettings] = useState<ShopSettings>(DEFAULT_SETTINGS)
+  const [loading, setLoading] = useState(true)
   const clients = useMemo(() => aggregate(jobs), [jobs])
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<string | null>(null)
   const [waJob, setWaJob] = useState<RepairJob | null>(null)
+
+  useEffect(() => {
+    let active = true
+    Promise.all([getAllJobsSorted(), getSettings()])
+      .then(([j, s]) => {
+        if (!active) return
+        setJobs(j)
+        setSettings(s)
+      })
+      .catch((err) => {
+        if (!active) return
+        toast.error(err instanceof Error ? err.message : 'Failed to load clients.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -68,6 +90,14 @@ export default function ClientsPage() {
     shopName: settings.shop_name,
     shopContact: settings.shop_contact,
     ownerName: settings.owner_name,
+  }
+
+  if (loading) {
+    return (
+      <div className="page-loader">
+        <div className="spinner" />
+      </div>
+    )
   }
 
   return (

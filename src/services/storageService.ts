@@ -1,26 +1,11 @@
 /**
- * storageService — the single abstraction over localStorage.
- * Every other service reads/writes through here so keys & fallbacks are
- * defined in exactly one place. See PRD §7.5 for the key map.
+ * storageService — browser-local preferences & license state in localStorage.
+ * Shop data, jobs, and inventory live in Supabase.
  */
 
-import type {
-  AuthUser,
-  LocalAccount,
-  Product,
-  RepairJob,
-  ShopSettings,
-  ThemeName,
-} from '../types'
+import type { ShopSettings, ThemeName } from '../types'
 
-// ─────────────────────────────────────────────────────────────────────────────
-// localStorage key map (PRD §7.5)
-// ─────────────────────────────────────────────────────────────────────────────
 export const KEYS = {
-  SESSION: 'demo_session',
-  PASSWORD: 'demo_password',
-  REPAIR_JOBS: 'demo_repair_jobs',
-  PRODUCTS: 'demo_products',
   OWNER_NAME: 'owner_name',
   SHOP_NAME: 'shop_name',
   SHOP_CONTACT: 'shop_contact',
@@ -33,30 +18,19 @@ export const KEYS = {
   DEACTIVATION_CODE: 'ars_deactivation_code',
   THEME: 'ars_theme',
   LAST_BACKUP_TIME: 'last_backup_time',
-  ACCOUNTS: 'ars_accounts',
-  CURRENT_USER: 'ars_current_user',
-  JOB_SEQ: 'ars_job_seq',
 } as const
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Defaults
-// ─────────────────────────────────────────────────────────────────────────────
 export const DEFAULT_SETTINGS: ShopSettings = {
   owner_name: 'Mechanic',
   shop_name: 'Computer Repair Shop',
   shop_contact: '',
   shop_email: '',
   shop_address: '',
-  demo_password: 'password',
+  demo_password: '',
 }
 
 export const DEFAULT_THEME: ThemeName = 'premium-dark'
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Raw primitive helpers (with graceful error handling — PRD REL-01/REL-02)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Read a raw string value. Returns null if missing or unreadable. */
 export function getRaw(key: string): string | null {
   try {
     return localStorage.getItem(key)
@@ -71,7 +45,6 @@ function notifyStorageError(): void {
   }
 }
 
-/** Write a raw string value. Returns false and notifies on quota/write error. */
 export function setRaw(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value)
@@ -82,7 +55,6 @@ export function setRaw(key: string, value: string): boolean {
   }
 }
 
-/** Remove a key. */
 export function removeRaw(key: string): void {
   try {
     localStorage.removeItem(key)
@@ -91,10 +63,6 @@ export function removeRaw(key: string): void {
   }
 }
 
-/**
- * Read & JSON-parse a value. Falls back to `fallback` on any error
- * (missing key, malformed JSON) — implements PRD REL-02.
- */
 export function getJSON<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key)
@@ -105,7 +73,6 @@ export function getJSON<T>(key: string, fallback: T): T {
   }
 }
 
-/** JSON-stringify & write. Returns false and notifies on quota/write error. */
 export function setJSON(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value))
@@ -116,79 +83,24 @@ export function setJSON(key: string, value: unknown): boolean {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Typed domain accessors
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Session / auth
-export function getSession(): boolean {
-  return getRaw(KEYS.SESSION) === 'true'
-}
-export function setSession(active: boolean): void {
-  setRaw(KEYS.SESSION, active ? 'true' : 'false')
-}
-
-// Offline accounts
-export function getAccounts(): LocalAccount[] {
-  const list = getJSON<LocalAccount[]>(KEYS.ACCOUNTS, [])
-  return Array.isArray(list) ? list : []
-}
-export function setAccounts(accounts: LocalAccount[]): void {
-  setJSON(KEYS.ACCOUNTS, accounts)
-}
-export function getCurrentUser(): AuthUser | null {
-  return getJSON<AuthUser | null>(KEYS.CURRENT_USER, null)
-}
-export function setCurrentUser(user: AuthUser | null): void {
-  if (user === null) removeRaw(KEYS.CURRENT_USER)
-  else setJSON(KEYS.CURRENT_USER, user)
-}
-
-// Password
-export function getPassword(): string {
-  return getRaw(KEYS.PASSWORD) ?? DEFAULT_SETTINGS.demo_password
-}
-export function setPassword(pw: string): void {
-  setRaw(KEYS.PASSWORD, pw)
-}
-
-// Repair jobs
-export function getJobs(): RepairJob[] {
-  const jobs = getJSON<RepairJob[]>(KEYS.REPAIR_JOBS, [])
-  return Array.isArray(jobs) ? jobs : []
-}
-export function setJobs(jobs: RepairJob[]): void {
-  setJSON(KEYS.REPAIR_JOBS, jobs)
-}
-
-// Products
-export function getProducts(): Product[] {
-  const products = getJSON<Product[]>(KEYS.PRODUCTS, [])
-  return Array.isArray(products) ? products : []
-}
-export function setProducts(products: Product[]): void {
-  setJSON(KEYS.PRODUCTS, products)
-}
-
-// Shop settings
-export function getSettings(): ShopSettings {
+/** Cached non-secret shop metadata for instant display (e.g. LoginPage). */
+export function getLocalSettingsSnapshot(): ShopSettings {
   return {
     owner_name: getRaw(KEYS.OWNER_NAME) ?? DEFAULT_SETTINGS.owner_name,
     shop_name: getRaw(KEYS.SHOP_NAME) ?? DEFAULT_SETTINGS.shop_name,
     shop_contact: getRaw(KEYS.SHOP_CONTACT) ?? '',
     shop_email: getRaw(KEYS.SHOP_EMAIL) ?? '',
     shop_address: getRaw(KEYS.SHOP_ADDRESS) ?? '',
-    demo_password: getPassword(),
+    demo_password: '',
   }
 }
 
-export function setSettings(settings: ShopSettings): void {
+export function cacheLocalSettings(settings: ShopSettings): void {
   setRaw(KEYS.OWNER_NAME, settings.owner_name)
   setRaw(KEYS.SHOP_NAME, settings.shop_name)
   setRaw(KEYS.SHOP_CONTACT, settings.shop_contact)
   setRaw(KEYS.SHOP_EMAIL, settings.shop_email)
   setRaw(KEYS.SHOP_ADDRESS, settings.shop_address)
-  setPassword(settings.demo_password)
 }
 
 // Theme
@@ -240,15 +152,6 @@ export function setInstallationId(id: string): void {
   setRaw(KEYS.INSTALLATION_ID, id)
 }
 
-// Job sequence high-water mark per year
-export function getJobSeqMap(): Record<string, number> {
-  const map = getJSON<Record<string, number>>(KEYS.JOB_SEQ, {})
-  return map && typeof map === 'object' ? map : {}
-}
-export function setJobSeqMap(map: Record<string, number>): boolean {
-  return setJSON(KEYS.JOB_SEQ, map)
-}
-
 // Backup timestamp
 export function getLastBackupTime(): string | null {
   return getRaw(KEYS.LAST_BACKUP_TIME)
@@ -257,21 +160,13 @@ export function setLastBackupTime(iso: string): void {
   setRaw(KEYS.LAST_BACKUP_TIME, iso)
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Misc helpers shared across services
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** `{timestamp}-{random7}` style internal id generator. */
+/** `{timestamp}-{random7}` internal id generator for transient UI keys. */
 export function makeInternalId(prefix = ''): string {
   const rand = Math.random().toString(36).slice(2, 9)
   return `${prefix}${Date.now()}-${rand}`
 }
 
-/**
- * Unicode-safe Base64 encode/decode.
- * Standard `btoa`/`atob` choke on non-ASCII (e.g. emoji or Devanagari in
- * clientDetails). We go via UTF-8 bytes so any string survives a round trip.
- */
+/** Unicode-safe Base64 encode/decode. */
 export function b64encode(str: string): string {
   const bytes = new TextEncoder().encode(str)
   let binary = ''

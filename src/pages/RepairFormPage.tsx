@@ -3,7 +3,7 @@
  * live ledger summary and a ProductPicker. PRD §6.3.2.
  */
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   User,
@@ -19,7 +19,9 @@ import toast from 'react-hot-toast'
 import type {
   DeviceType,
   JobProduct,
+  LicenseStatus,
   PaymentStatus,
+  Product,
   RepairStatus,
 } from '../types'
 import { createJob, getJob, updateJob } from '../services/repairService'
@@ -29,7 +31,6 @@ import {
   canCreateJobs,
   getLicenseState,
 } from '../services/licenseService'
-import type { LicenseStatus } from '../types'
 import { formatINR } from '../services/whatsappService'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -107,16 +108,31 @@ export default function RepairFormPage() {
   const isEdit = Boolean(id)
 
   const [form, setForm] = useState<FormState>(EMPTY)
+  const [products, setProducts] = useState<Product[]>([])
+  const [loadingJob, setLoadingJob] = useState(Boolean(id))
+  const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus>('trial')
   const [licenseChecked, setLicenseChecked] = useState(false)
   const dateInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    getLicenseState().then((s) => {
-      setLicenseStatus(s.status)
-      setLicenseChecked(true)
-    })
+    let active = true
+    Promise.all([getLicenseState(), getAllProducts()])
+      .then(([s, prods]) => {
+        if (!active) return
+        setLicenseStatus(s.status)
+        setProducts(prods)
+        setLicenseChecked(true)
+      })
+      .catch((err) => {
+        if (!active) return
+        toast.error(err instanceof Error ? err.message : 'Failed to load form data.')
+        setLicenseChecked(true)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   // Load existing job in edit mode (or reset when navigating back to /new).
@@ -124,38 +140,53 @@ export default function RepairFormPage() {
     if (!id) {
       setForm({ ...EMPTY, customDate: toLocalDateInput() })
       setErrors({})
+      setLoadingJob(false)
       return
     }
-    const job = getJob(id)
-    if (!job) {
-      toast.error('Job not found.')
-      navigate('/repairs')
-      return
+    let active = true
+    setLoadingJob(true)
+    getJob(id)
+      .then((job) => {
+        if (!active) return
+        if (!job) {
+          toast.error('Job not found.')
+          navigate('/repairs')
+          return
+        }
+        const isCustom =
+          job.device_type !== 'Laptop' && job.device_type !== 'Desktop'
+        setForm({
+          client_name: job.client_name,
+          mobile_number: job.mobile_number,
+          address: job.address ?? '',
+          device_option: isCustom ? 'Custom' : (job.device_type as DeviceOption),
+          device_type: job.device_type,
+          device_brand: job.device_brand,
+          device_model: job.device_model,
+          serial_number: job.serial_number ?? '',
+          repair_issue: job.repair_issue,
+          repair_notes: job.repair_notes ?? '',
+          status: job.status,
+          payment_status: job.payment_status,
+          repair_charge: job.repair_charge,
+          advance_paid: job.advance_paid,
+          customDateOn: false,
+          customDate: toLocalDateInput(new Date(job.created_at)),
+          job_products: job.job_products,
+        })
+      })
+      .catch((err) => {
+        if (!active) return
+        toast.error(err instanceof Error ? err.message : 'Failed to load job.')
+        navigate('/repairs')
+      })
+      .finally(() => {
+        if (active) setLoadingJob(false)
+      })
+    return () => {
+      active = false
     }
-    const isCustom =
-      job.device_type !== 'Laptop' && job.device_type !== 'Desktop'
-    setForm({
-      client_name: job.client_name,
-      mobile_number: job.mobile_number,
-      address: job.address ?? '',
-      device_option: isCustom ? 'Custom' : (job.device_type as DeviceOption),
-      device_type: job.device_type,
-      device_brand: job.device_brand,
-      device_model: job.device_model,
-      serial_number: job.serial_number ?? '',
-      repair_issue: job.repair_issue,
-      repair_notes: job.repair_notes ?? '',
-      status: job.status,
-      payment_status: job.payment_status,
-      repair_charge: job.repair_charge,
-      advance_paid: job.advance_paid,
-      customDateOn: false,
-      customDate: toLocalDateInput(new Date(job.created_at)),
-      job_products: job.job_products,
-    })
   }, [id, navigate])
-
-  const products = useMemo(() => getAllProducts(), [])
 
   const set = <K extends keyof FormState>(key: K, val: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: val }))
@@ -183,7 +214,7 @@ export default function RepairFormPage() {
     return Object.keys(e).length === 0
   }
 
-  const onSubmit = (e: FormEvent) => {
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!validate()) {
       toast.error('Please fill all required fields.')
@@ -221,19 +252,25 @@ export default function RepairFormPage() {
         : undefined,
     }
 
-    if (isEdit && id) {
-      updateJob(id, payload)
-      toast.success('Job updated.')
-    } else {
-      createJob(payload)
-      toast.success('Job created.')
+    setSaving(true)
+    try {
+      if (isEdit && id) {
+        await updateJob(id, payload)
+        toast.success('Job updated.')
+      } else {
+        await createJob(payload)
+        toast.success('Job created.')
+      }
+      navigate('/repairs')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save repair job.')
+    } finally {
+      setSaving(false)
     }
-    navigate('/repairs')
   }
 
-  // Don't render the form until license is known (prevents flicker / accidental
-  // create when blocked).
-  if (!licenseChecked) {
+  // Don't render the form until license & job data are ready.
+  if (!licenseChecked || loadingJob) {
     return (
       <div className="page-loader">
         <div className="spinner" />
@@ -594,8 +631,9 @@ export default function RepairFormPage() {
         <a className="btn btn-ghost" href="#/repairs">
           Cancel
         </a>
-        <Button type="submit" variant="primary">
-          <Save size={16} className="mr-2 inline" /> {isEdit ? 'Save Changes' : 'Create Job'}
+        <Button type="submit" variant="primary" disabled={saving}>
+          <Save size={16} className="mr-2 inline" />{' '}
+          {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Job'}
         </Button>
       </div>
     </form>
