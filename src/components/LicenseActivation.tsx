@@ -149,7 +149,7 @@ export default function LicenseActivation() {
             <input
               readOnly
               className="input font-mono flex-1"
-              style={{ minWidth: 200 }}
+              style={{ minWidth: 'min(200px, 100%)' }}
               value={state.installationId}
               onFocus={(e) => e.currentTarget.select()}
             />

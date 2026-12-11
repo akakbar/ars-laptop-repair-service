@@ -230,6 +230,73 @@
   padding-top: 24px;
 }
 
+/* Mobile Screen Layout (keeps @media print desktop format intact) */
+@media screen and (max-width: 639px) {
+  .invoice {
+    padding: 20px 16px;
+    border-radius: 10px;
+  }
+  .invoice__paid-badge {
+    font-size: clamp(48px, 18vw, 84px);
+    letter-spacing: 6px;
+  }
+  .invoice__header {
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+  }
+  .invoice__logo {
+    font-size: 22px;
+  }
+  .invoice__meta {
+    text-align: left;
+  }
+  .invoice__title {
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+  .invoice__billing {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .invoice__table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 24px;
+  }
+  .invoice__table th,
+  .invoice__table td {
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+  .invoice__col-qty,
+  .invoice__col-price,
+  .invoice__col-amt {
+    white-space: nowrap;
+  }
+  .invoice__totals {
+    margin-bottom: 24px;
+  }
+  .invoice__totals-table {
+    width: 100%;
+    max-width: 320px;
+  }
+  .invoice__totals-table td {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
+  .invoice__grand-label {
+    font-size: 16px !important;
+  }
+  .invoice__grand-amt {
+    font-size: 18px !important;
+  }
+}
+
 /* Print Styles */
 @media print {
   body, html, #root, .app-shell, .main, .content, .page-container {

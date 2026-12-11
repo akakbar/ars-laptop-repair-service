@@ -115,7 +115,7 @@ export default function ProductPicker({
   return (
     <div className="relative w-full flex-col gap-md">
       <div className="flex flex-wrap gap-sm relative">
-        <div className="flex items-center gap-sm flex-1 relative" style={{ minWidth: 200 }}>
+        <div className="flex items-center gap-sm flex-1 relative" style={{ minWidth: 'min(180px, 100%)' }}>
           <Search size={15} className="text-muted absolute left-3" />
           <Input
             ref={inputRef}
@@ -167,7 +167,7 @@ export default function ProductPicker({
               <button
                 key={p.id}
                 type="button"
-                className="flex items-center justify-between w-full"
+                className="flex items-center justify-between gap-sm w-full"
                 style={{
                   padding: '10px 14px',
                   textAlign: 'left',
@@ -219,7 +219,7 @@ export default function ProductPicker({
             borderRadius: 'var(--rounded-md)',
           }}
         >
-          <div className="field flex-1" style={{ minWidth: 180 }}>
+          <div className="field flex-1" style={{ minWidth: 'min(180px, 100%)' }}>
             <label htmlFor="custom_part_name" className="text-xs text-steel">
               Part Name
             </label>
@@ -237,7 +237,7 @@ export default function ProductPicker({
               }}
             />
           </div>
-          <div className="field" style={{ width: 120 }}>
+          <div className="field" style={{ flex: '1 1 110px', maxWidth: 160 }}>
             <label htmlFor="custom_part_price" className="text-xs text-steel">
               Price (₹)
             </label>

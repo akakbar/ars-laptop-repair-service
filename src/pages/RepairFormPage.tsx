@@ -545,7 +545,7 @@ export default function RepairFormPage() {
                 <>
                   <div
                     className="input flex items-center gap-sm flex-1"
-                    style={{ minWidth: 200 }}
+                    style={{ minWidth: 'min(200px, 100%)' }}
                   >
                     <Calendar size={16} className="text-steel" />
                     <span className="text-ink">
@@ -573,7 +573,7 @@ export default function RepairFormPage() {
                     id="intake_date"
                     type="date"
                     className="flex-1"
-                    style={{ minWidth: 200 }}
+                    style={{ minWidth: 'min(200px, 100%)' }}
                     value={form.customDate}
                     onChange={(e) => set('customDate', e.target.value)}
                   />

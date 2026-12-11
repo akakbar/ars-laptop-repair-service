@@ -105,7 +105,7 @@ export default function InvoicePage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between p-md bg-surface border-b border-hairline mb-lg no-print">
+      <div className="flex items-center justify-between flex-wrap gap-sm p-md bg-surface border-b border-hairline mb-lg no-print">
         <a className="btn btn-ghost" href="#/repairs">
           <ArrowLeft size={16} className="mr-2 inline" /> Back
         </a>

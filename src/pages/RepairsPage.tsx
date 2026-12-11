@@ -178,7 +178,7 @@ export default function RepairsPage() {
 
       <Card variant="base" className="flex-col gap-md">
         <div className="flex items-center gap-sm flex-wrap">
-          <div className="flex items-center gap-sm flex-1" style={{ minWidth: 220 }}>
+          <div className="flex items-center gap-sm flex-1" style={{ minWidth: 'min(200px, 100%)' }}>
             <Search size={16} className="text-muted" />
             <Input
               fullWidth
@@ -197,7 +197,7 @@ export default function RepairsPage() {
 
         {showFilters && (
           <div className="flex gap-3 mt-4 flex-wrap">
-            <div className="field" style={{ minWidth: 160 }}>
+            <div className="field" style={{ flex: '1 1 140px' }}>
               <label className="text-xs">Status</label>
               <select
                 className="select"
@@ -213,7 +213,7 @@ export default function RepairsPage() {
                 ))}
               </select>
             </div>
-            <div className="field" style={{ minWidth: 160 }}>
+            <div className="field" style={{ flex: '1 1 140px' }}>
               <label className="text-xs">Payment</label>
               <select
                 className="select"

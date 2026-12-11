@@ -90,6 +90,14 @@ export default function Layout() {
             <strong>ARS Repair</strong>
             <span>Service Manager</span>
           </div>
+          <button
+            type="button"
+            className="sidebar__close-btn"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation menu"
+          >
+            <X size={18} />
+          </button>
         </div>
 
         <nav className="sidebar__nav" aria-label="Main navigation">

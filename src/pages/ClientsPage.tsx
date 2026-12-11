@@ -152,7 +152,7 @@ export default function ClientsPage() {
                     {c.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1" style={{ minWidth: 0 }}>
-                    <div className="heading-5">{c.name}</div>
+                    <div className="heading-5" style={{ overflowWrap: 'anywhere' }}>{c.name}</div>
                     <div className="text-xs text-muted font-mono mt-1">{c.mobile}</div>
                   </div>
                   <div className="flex-col items-end">
@@ -213,7 +213,7 @@ export default function ClientsPage() {
                         .map((j) => (
                           <div
                             key={j.id}
-                            className="flex items-center justify-between text-body-sm"
+                            className="flex items-center justify-between flex-wrap gap-sm text-body-sm"
                             style={{
                               background: 'var(--color-surface)',
                               padding: '12px 16px',
@@ -221,7 +221,7 @@ export default function ClientsPage() {
                               border: '1px solid var(--color-hairline-soft)',
                             }}
                           >
-                            <div>
+                            <div style={{ minWidth: 0 }}>
                               <div className="font-mono text-micro-uppercase text-muted">{j.job_id}</div>
                               <div className="text-xs text-muted mt-1">
                                 {new Date(j.created_at).toLocaleDateString(
